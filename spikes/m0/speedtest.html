@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>M0 驗證：Cloudflare 測速程式庫</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; line-height: 1.6; }
+    pre { background: #f4f4f4; padding: 12px; overflow-x: auto; font-size: 13px; }
+    .muted { color: #666; font-size: 14px; }
+    button { font-size: 16px; padding: 8px 20px; }
+  </style>
+</head>
+<body>
+  <h1>M0 驗證：Cloudflare 測速程式庫</h1>
+  <p class="muted">
+    目的：確認 @cloudflare/speedtest 能不能直接用 &lt;script type="module"&gt; 從 CDN 載入（不經過 npm 打包），
+    並在我們自己的網頁裡正常量測。同時記錄一次完整測速花了多久、用掉多少流量。
+  </p>
+  <button id="start">開始測速</button>
+  <p id="status">尚未開始</p>
+  <h2>結果摘要</h2>
+  <pre id="summary">（測完後顯示）</pre>
+  <h2>錯誤訊息</h2>
+  <pre id="errors">（目前沒有）</pre>
+
+  <script type="module">
+    // 直接從 jsDelivr CDN 載入指定版本（1.17.0，2026-11-09 發布）的 ES module。
+    // 這個套件本身就是 ES module 且沒有相依套件，所以不需要打包工具。
+    import SpeedTest from 'https://cdn.jsdelivr.net/npm/@cloudflare/speedtest@1.17.0/dist/speedtest.js';
+
+    const $ = (id) => document.getElementById(id);
+    const errors = [];
+
+    // 用 PerformanceObserver 記錄所有送到 speed.cloudflare.com 的請求，
+    // 用來估計「下載方向」實際收到多少位元組（transferSize 需要對方有 Timing-Allow-Origin 標頭）。
+    const resourceLog = [];
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        if (e.name.includes('speed.cloudflare.com')) {
+          resourceLog.push({ name: e.name, transferSize: e.transferSize, protocol: e.nextHopProtocol, duration: e.duration });
+        }
+      }
+    }).observe({ type: 'resource', buffered: true });
+
+    // 給自動化讀取結果用：測完時 resolve
+    let resolveDone;
+    window.__done = new Promise((r) => (resolveDone = r));
+
+    function sumBytes(points) {
+      return (points || []).reduce((s, p) => s + (p.bytes || 0), 0);
+    }
+
+    $('start').addEventListener('click', () => {
+      $('start').disabled = true;
+      const t0 = performance.now();
+      $('status').textContent = '測速中…（大約 20～60 秒）';
+
+      // autoStart: false，按下按鈕才開始；其他設定都用預設值，觀察預設行為
+      const test = new SpeedTest({ autoStart: false });
+
+      test.onError = (err, status) => {
+        errors.push({ err: String(err), status, atMs: Math.round(performance.now() - t0) });
+        $('errors').textContent = JSON.stringify(errors, null, 2);
+      };
+
+      test.onFinish = (results) => {
+        const elapsedSec = (performance.now() - t0) / 1000;
+        const down = results.getDownloadBandwidthPoints();
+        const up = results.getUploadBandwidthPoints();
+        const protocols = [...new Set(resourceLog.map((r) => r.protocol))];
+        const report = {
+          elapsedSec: Number(elapsedSec.toFixed(1)),
+          summary: results.getSummary(),
+          scores: results.getScores(),
+          unloadedLatencyPoints: results.getUnloadedLatencyPoints(),
+          downLoadedLatencyPoints: results.getDownLoadedLatencyPoints(),
+          upLoadedLatencyPoints: results.getUpLoadedLatencyPoints(),
+          downloadRequests: down.length,
+          uploadRequests: up.length,
+          downloadMB: Number((sumBytes(down) / 1e6).toFixed(1)),
+          uploadMB: Number((sumBytes(up) / 1e6).toFixed(1)),
+          downloadTransferMBFromResourceTiming: Number((resourceLog.reduce((s, r) => s + (r.transferSize || 0), 0) / 1e6).toFixed(1)),
+          resourceEntries: resourceLog.length,
+          protocols,
+          largestDownloadBytes: Math.max(0, ...down.map((p) => p.bytes)),
+          largestUploadBytes: Math.max(0, ...up.map((p) => p.bytes)),
+          errors,
+          userAgent: navigator.userAgent,
+          connection: navigator.connection ? { type: navigator.connection.type, effectiveType: navigator.connection.effectiveType, rtt: navigator.connection.rtt, downlink: navigator.connection.downlink } : null,
+        };
+        window.__result = report;
+        $('summary').textContent = JSON.stringify(report, null, 2);
+        $('status').textContent = `完成，花了 ${report.elapsedSec} 秒`;
+        resolveDone(report);
+      };
+
+      test.play();
+    });
+  </script>
+</body>
+</html>

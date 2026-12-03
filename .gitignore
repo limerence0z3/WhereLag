@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
+
+# IP 資料庫檔案太大，部署時再用腳本下載
+*.mmdb
