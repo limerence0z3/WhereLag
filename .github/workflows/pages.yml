@@ -1,0 +1,41 @@
+# 把網頁（frontend 資料夾）發布到 GitHub Pages：https://limerence0z3.github.io/WhereLag/
+# 推送到 main、而且 frontend 有改動時執行；先跑前端測試，沒過就不發布。
+name: 發布網頁（GitHub Pages）
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: 前端測試
+        working-directory: frontend
+        run: node --test tests/*.test.js
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend
+      - id: deployment
+        uses: actions/deploy-pages@v5

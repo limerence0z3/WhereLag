@@ -71,8 +71,20 @@ cp .env.example .env   # 再把 Cloudflare API token 貼進 .env（可以不填�
 | `IPDB_DIR` | DB-IP 檔案的資料夾 | `backend/data` |
 | `RATE_LIMIT_PER_HOUR` | 同一 IP 每小時最多儲存幾次（0 代表不限制） | 120 |
 | `CORS_ORIGINS` | 允許呼叫 API 的網頁來源，逗號分隔 | 本機的 8765 埠 |
-| `CLIENT_IP_HEADER` | 在代理伺服器後面時，從哪個標頭讀使用者 IP | 不設定 |
+| `CLIENT_IP_HEADER` | 在代理伺服器後面時，從哪個標頭讀使用者 IP（Render 上用 `cf-connecting-ip`） | 不設定 |
 | `DEV_PUBLIC_IP_LOOKUP` | 連線來源是本機時，改查本機的對外 IP（本機開發才查得到電信業者） | 1 |
+
+## 部署（Render）
+
+依 repo 根目錄的 `render.yaml` 建立（Render 網站 → New → Blueprint → 選這個 repo）：免費方案、新加坡，
+建置時安裝套件並下載 DB-IP 資料庫，用 `uvicorn … --host 0.0.0.0 --port $PORT --no-access-log` 啟動，健康檢查是 `/api/health`。
+推送到 `main` 時自動重新部署（只有 `backend` 資料夾有改動才會）。
+
+- `DATABASE_URL`（Neon 的連線字串）和 `CLOUDFLARE_API_TOKEN` 是祕密，第一次建立時在 Render 網頁上填，不放進 repo
+- `CLIENT_IP_HEADER=cf-connecting-ip`：Render 的公開服務都經過 Cloudflare，這個標頭由 Cloudflare 填入，使用者自己送的會被擋下；
+  `X-Forwarded-For` 最左邊的值使用者可以偽造，不用
+- 檔案系統不會保留（重新部署、休眠後就清掉），所以資料一定要放在 Neon；IP 資料庫每次建置重新下載
+- 閒置 15 分鐘會休眠，下一個請求要等約 1 分鐘；前端打開網頁時會先呼叫 `/api/health` 叫醒它
 
 ## 程式結構
 

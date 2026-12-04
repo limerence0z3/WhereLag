@@ -6,7 +6,7 @@
 | IPDB_DIR | DB-IP 資料庫檔案的資料夾 | backend/data |
 | RATE_LIMIT_PER_HOUR | 同一個 IP 每小時最多可以儲存幾次結果 | 120 |
 | CORS_ORIGINS | 允許呼叫 API 的網頁來源，用逗號分隔 | 本機的 http://localhost:8765、http://127.0.0.1:8765 |
-| CLIENT_IP_HEADER | 部署在代理伺服器後面時，從哪個標頭讀使用者 IP（M8 部署時決定） | 不設定（直接用連線來源） |
+| CLIENT_IP_HEADER | 部署在代理伺服器後面時，從哪個標頭讀使用者 IP。Render 上用 cf-connecting-ip（由 Cloudflare 填入，使用者偽造會被擋；見 render.yaml） | 不設定（直接用連線來源） |
 | DEV_PUBLIC_IP_LOOKUP | 本機開發時，連線來源是 127.0.0.1，查不到電信業者；設 1 會改查本機的對外 IP | 1 |
 | CLOUDFLARE_API_TOKEN | Cloudflare Radar API token（權限：Read Cloudflare Radar data）；沒設定就不顯示 Radar 比較 | 不設定 |
 

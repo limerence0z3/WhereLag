@@ -1,14 +1,15 @@
 // WhereLag 前端設定
 // 症狀、連線方式、對照網站、測速參數都集中在這裡，之後要調整只改這個檔案。
 
-export const APP_VERSION = '0.7.0';
+export const APP_VERSION = '0.8.0';
 export const SPEEDTEST_LIB_VERSION = '1.17.0';
 
-// 後端 API 網址。在本機開發（localhost）時連本機的後端；正式網址在 M8 部署到 Render 後填入。
-// 沒有設定（null）時，檢測照常進行，只是不會儲存結果、查不到電信業者。
+// 後端 API 網址。在本機開發（localhost）時連本機的後端，其他時候（GitHub Pages）連 Render 上的正式後端（M8）。
+// 後端連不上時，檢測照常進行，只是不會儲存結果、查不到電信業者。
 // 在 Node.js 跑單元測試時沒有 location，要先判斷
 const IS_LOCAL = typeof location !== 'undefined' && ['localhost', '127.0.0.1'].includes(location.hostname);
-export const API_BASE = IS_LOCAL ? 'http://127.0.0.1:8000' : null;
+export const PRODUCTION_API = 'https://wherelag-api.onrender.com';
+export const API_BASE = IS_LOCAL ? 'http://127.0.0.1:8000' : PRODUCTION_API;
 export const API_SAVE_TIMEOUT_MS = 60000; // Render 免費方案休眠後喚醒約 1 分鐘
 
 // 症狀（單選）。id 會存進資料庫，不要隨便改；label、hint 是畫面上的文字。

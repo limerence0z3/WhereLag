@@ -1,0 +1,33 @@
+# Render 部署設定（Blueprint）：Render 網站 → New → Blueprint → 選這個 repo，就會照這裡建立後端。
+# 欄位說明：https://render.com/docs/blueprint-spec
+#
+# - 免費方案、新加坡（離台灣最近）；閒置 15 分鐘會休眠，下一個請求要等約 1 分鐘喚醒
+# - 建置時下載 DB-IP 的 IP 資料庫（約 135 MB，不放進 git，見 backend/data/README.md）
+# - 啟動參數 --no-access-log：存取紀錄會寫下使用者 IP（程式裡也會直接關掉，見 app/main.py）
+# - sync: false 的值是祕密，第一次建立時 Render 會請你在網頁上填，不會寫在這個檔案裡
+services:
+  - type: web
+    name: wherelag-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python scripts/download_ipdb.py
+    startCommand: uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT --no-access-log
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.0"           # 和開發時一樣
+      - key: CORS_ORIGINS
+        value: https://limerence0z3.github.io   # 只允許 GitHub Pages 上的 WhereLag 網頁呼叫
+      # 使用者 IP（只用來查電信業者、縣市和限制次數，不存）：Render 的公開網路服務都經過 Cloudflare，
+      # 這個標頭由 Cloudflare 填入，使用者自己送的會被擋下（X-Forwarded-For 最左邊的值可以偽造，所以不用）
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: DEV_PUBLIC_IP_LOOKUP   # 本機開發用的功能，正式環境關掉
+        value: "0"
+      - key: DATABASE_URL           # Neon 的連線字串（postgresql://…）
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN   # Cloudflare Radar 的 API token（權限：Read Cloudflare Radar data）
+        sync: false

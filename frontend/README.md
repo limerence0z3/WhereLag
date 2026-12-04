@@ -13,6 +13,11 @@ python3 -m http.server 8765 --bind 127.0.0.1
 打開 <http://127.0.0.1:8765/frontend/index.html>。要儲存結果、查電信業者，需要同時啟動後端（見 `backend/README.md`）；
 沒有後端時，檢測和診斷照常進行。
 
+網頁連哪個後端寫在 `js/config.js`：在 localhost、127.0.0.1 開啟時連本機的 `http://127.0.0.1:8000`，
+其他時候（GitHub Pages）連 Render 上的 `https://wherelag-api.onrender.com`。
+正式網址由 GitHub Actions 發布（`.github/workflows/pages.yml`），推送到 `main` 後約 1 分鐘更新。
+每一頁都有 Content-Security-Policy，只允許執行這個網站自己的程式（`dev/` 裡的預覽頁沒有，因為用了內嵌的程式）。
+
 ## 測試
 
 ```bash

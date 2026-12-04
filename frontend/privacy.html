@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 只執行 WhereLag 自己的程式（不能插入別的程式碼）；connect-src 要允許所有 https 網站，因為檢測時要連各個對照網站和使用者輸入的網站；127.0.0.1:8000 是本機開發用的後端 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https: http://127.0.0.1:8000 http://localhost:8000; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>隱私與資料來源｜WhereLag</title>
   <meta name="description" content="WhereLag 存了哪些資料、沒存哪些、保存多久、誰看得到分享連結，以及使用的開源程式和資料來源">
   <meta property="og:type" content="website">
@@ -60,7 +62,7 @@
         <li>姓名、Email、帳號、精確位置（GPS）、Wi-Fi 名稱：WhereLag 都不會問，也拿不到。</li>
         <li>「我的紀錄」：只存在你的瀏覽器裡（見下面）。</li>
       </ul>
-      <p class="muted">放網站的服務（網頁放在 GitHub Pages、伺服器放在 Render）可能依它們自己的規定，保留一段時間的連線紀錄（包含 IP），這部分不是 WhereLag 的程式控制的。存下來的資料放在 Neon 的資料庫服務，只有 WhereLag 的伺服器會連過去，你的瀏覽器不會直接連到 Neon。</p>
+      <p class="muted">放網站的服務（網頁放在 GitHub Pages、伺服器放在 Render 的新加坡機房）可能依它們自己的規定，保留一段時間的連線紀錄（包含 IP），這部分不是 WhereLag 的程式控制的。存下來的資料放在 Neon 的資料庫服務（新加坡），只有 WhereLag 的伺服器會連過去，你的瀏覽器不會直接連到 Neon。</p>
 
       <h3 id="retention">保存多久</h3>
       <ul>
@@ -104,7 +106,7 @@
             <tr><td><a href="https://github.com/cloudflare/speedtest" rel="noopener">Cloudflare speedtest</a> 1.17.0</td><td>量速度和延遲</td><td class="nowrap">MIT</td></tr>
             <tr><td><a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a>（IP to City Lite、IP to ASN Lite）</td><td>從 IP 查電信業者和縣市</td><td class="nowrap"><a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a></td></tr>
             <tr><td><a href="https://radar.cloudflare.com" rel="noopener">Cloudflare Radar</a></td><td>和同電信的使用者比、網路統計頁</td><td class="nowrap"><a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener">CC BY-NC 4.0</a></td></tr>
-            <tr><td>WhereLag</td><td>這個網站本身（網頁和伺服器程式）</td><td class="nowrap">MIT</td></tr>
+            <tr><td><a href="https://github.com/limerence0z3/WhereLag" rel="noopener">WhereLag</a></td><td>這個網站本身（網頁和伺服器程式）</td><td class="nowrap">MIT</td></tr>
           </tbody>
         </table>
       </div>
@@ -113,7 +115,7 @@
   </main>
 
   <footer class="site-footer">
-    <p><a href="privacy.html" aria-current="page">隱私與資料來源</a>・WhereLag 是開源專案（MIT 授權）<!-- M8：部署後在這裡加上 GitHub 原始碼連結 --></p>
+    <p><a href="privacy.html" aria-current="page">隱私與資料來源</a>・WhereLag 是開源專案（MIT 授權）：<a href="https://github.com/limerence0z3/WhereLag" rel="noopener">GitHub 原始碼</a></p>
     <p>速度測量使用 <a href="https://github.com/cloudflare/speedtest" rel="noopener">Cloudflare speedtest</a>（MIT 授權）；電信業者與縣市查詢使用 <a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a>（CC BY 4.0）；同電信比較與網路統計的資料來自 <a href="https://radar.cloudflare.com" rel="noopener">Cloudflare Radar</a>（CC BY-NC 4.0）。</p>
   </footer>
 </body>

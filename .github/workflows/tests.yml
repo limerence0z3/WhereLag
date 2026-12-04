@@ -1,0 +1,36 @@
+# 每次推送和 pull request 都跑前端、後端的自動測試。
+# 後端測試用假的 IP 查詢和假的 Radar，不需要 IP 資料庫檔案和 Cloudflare token，也不連外網。
+name: 自動測試
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - working-directory: frontend
+        run: node --test tests/*.test.js
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - working-directory: backend
+        run: pip install -r requirements-dev.txt
+      - working-directory: backend
+        run: python -m pytest -q
