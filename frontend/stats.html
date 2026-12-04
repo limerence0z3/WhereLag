@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>網路統計｜WhereLag</title>
+  <meta name="description" content="WhereLag：台灣各電信的速度、延遲，以及 WhereLag 使用者最常遇到的網路問題">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WhereLag">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:title" content="網路統計｜WhereLag">
+  <meta property="og:description" content="WhereLag：台灣各電信的速度、延遲，以及 WhereLag 使用者最常遇到的網路問題">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>WhereLag</h1>
+    <p class="tagline">找出你的網路卡在哪裡</p>
+    <nav class="site-nav" aria-label="主選單">
+      <a href="index.html">檢測</a>
+      <a href="history.html">我的紀錄</a>
+      <a href="stats.html" aria-current="page">網路統計</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>網路統計</h2>
+    <p class="muted">台灣各電信的一般表現（Cloudflare Radar 的公開資料），以及 WhereLag 使用者最常遇到的問題。</p>
+    <p id="stats-status" class="muted" role="status"></p>
+    <button type="button" class="button secondary" id="stats-retry" hidden>再試一次</button>
+
+    <!-- Cloudflare Radar：台灣各電信 -->
+    <section class="stats-section" id="radar-section" aria-labelledby="isp-title" hidden>
+      <h3 id="isp-title">台灣各電信的速度和延遲（過去 90 天）</h3>
+      <div class="table-wrap">
+        <table class="numbers" id="isp-table"></table>
+      </div>
+      <p class="note" id="isp-source"></p>
+
+      <div id="chart-block">
+        <h3 id="chart-title">過去 24 小時的延遲</h3>
+        <div class="field">
+          <label for="chart-isp">電信業者</label>
+          <select id="chart-isp"></select>
+        </div>
+        <p id="chart-now" class="isp-now" hidden></p>
+        <p class="muted chart-caption">線是延遲的中位數，淺色範圍是中間一半的使用者（25%～75%），時間是台灣時間。</p>
+        <div id="latency-chart"></div>
+        <details class="chart-data">
+          <summary>看數字</summary>
+          <div class="table-wrap">
+            <table class="numbers" id="chart-table"></table>
+          </div>
+        </details>
+      </div>
+
+      <!-- 資料說明：收起來，點開才看 -->
+      <div class="folds">
+        <details class="fold" data-fold="stats-radar-help">
+          <summary><span class="fold-title">資料說明</span><span class="fold-hint">速度和方案有關、「現在」怎麼判斷、折線圖怎麼算</span></summary>
+          <div class="fold-body">
+            <p class="note" id="isp-note"></p>
+            <p class="note">「現在」是和這家電信過去 7 天同一個時段比：延遲到平常的 1.5 倍以上算「比平常慢」。</p>
+            <p class="note">折線圖用的是 Cloudflare Radar 的「網路品質指數」，算法和上面的測速資料不同（取移動平均），適合看一天之中什麼時候變慢，數字不要和上面的延遲直接比較。</p>
+          </div>
+        </details>
+      </div>
+    </section>
+    <p id="radar-unavailable" class="muted" hidden></p>
+
+    <!-- WhereLag 使用者 -->
+    <section class="stats-section" id="site-section" aria-labelledby="site-stats-title" hidden>
+      <h3 id="site-stats-title">WhereLag 使用者</h3>
+      <dl class="stat-tiles" id="site-totals"></dl>
+      <p class="muted" id="site-connections"></p>
+
+      <!-- 各項統計：收起來，標題列寫重點（樣本不夠時寫還差多少） -->
+      <div class="folds">
+        <details class="fold" data-fold="stats-diagnoses" id="diag-fold">
+          <summary><span class="fold-title">最常見的問題</span><span class="fold-hint"></span></summary>
+          <div class="fold-body">
+            <p class="note" id="diag-note"></p>
+            <ul class="bar-list" id="diag-bars"></ul>
+          </div>
+        </details>
+
+        <details class="fold" data-fold="stats-observations" id="observe-stats" hidden>
+          <summary><span class="fold-title">持續觀察的結論</span><span class="fold-hint"></span></summary>
+          <div class="fold-body">
+            <p class="note" id="observe-stats-note"></p>
+            <ul class="bar-list" id="observe-bars"></ul>
+          </div>
+        </details>
+
+        <details class="fold" data-fold="stats-site-isps" id="site-isp-fold">
+          <summary><span class="fold-title">各電信的中位數</span><span class="fold-hint"></span></summary>
+          <div class="fold-body">
+            <p class="note" id="site-isp-note"></p>
+            <div class="table-wrap">
+              <table class="numbers" id="site-isp-table"></table>
+            </div>
+          </div>
+        </details>
+
+        <details class="fold" data-fold="stats-retests" id="retest-fold">
+          <summary><span class="fold-title">哪個重測動作最常解決問題</span><span class="fold-hint"></span></summary>
+          <div class="fold-body">
+            <p class="note" id="retest-note"></p>
+            <div class="table-wrap">
+              <table class="numbers" id="retest-table"></table>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <p class="note" id="stats-updated"></p>
+  </main>
+
+  <footer class="site-footer">
+    <p><a href="privacy.html">隱私與資料來源</a>・WhereLag 是開源專案（MIT 授權）<!-- M8：部署後在這裡加上 GitHub 原始碼連結 --></p>
+    <p>速度測量使用 <a href="https://github.com/cloudflare/speedtest" rel="noopener">Cloudflare speedtest</a>（MIT 授權）；電信業者與縣市查詢使用 <a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a>（CC BY 4.0）；同電信比較與網路統計的資料來自 <a href="https://radar.cloudflare.com" rel="noopener">Cloudflare Radar</a>（CC BY-NC 4.0）。</p>
+  </footer>
+
+  <script type="module" src="js/stats-page.js"></script>
+</body>
+</html>

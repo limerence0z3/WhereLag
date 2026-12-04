@@ -1,0 +1,9 @@
+{
+  "name": "wherelag-frontend",
+  "private": true,
+  "type": "module",
+  "description": "WhereLag 前端。不需要安裝任何套件；這個檔案只是讓 Node.js 用 ES module 方式跑單元測試。",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

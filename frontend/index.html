@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WhereLag｜找出你的網路卡在哪裡</title>
+  <meta name="description" content="網路很慢、影片緩衝、遊戲 lag？WhereLag 用 30 秒檢測，告訴你問題可能在 Wi-Fi、電信業者還是網站，以及該怎麼做。">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WhereLag">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:title" content="WhereLag｜找出你的網路卡在哪裡">
+  <meta property="og:description" content="網路很慢、影片緩衝、遊戲 lag？WhereLag 用 30 秒檢測，告訴你問題可能在 Wi-Fi、電信業者還是網站，以及該怎麼做。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>WhereLag</h1>
+    <p class="tagline">找出你的網路卡在哪裡</p>
+    <nav class="site-nav" aria-label="主選單">
+      <a href="index.html" aria-current="page">檢測</a>
+      <a href="history.html">我的紀錄</a>
+      <a href="stats.html">網路統計</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 第 1 步：選症狀和連線方式 -->
+    <section id="step-select" aria-labelledby="select-title">
+      <h2 id="select-title" class="visually-hidden">開始檢測</h2>
+      <form id="select-form" novalidate>
+        <fieldset>
+          <legend>哪件事最困擾你？</legend>
+          <div class="options symptoms" id="symptom-options"></div>
+        </fieldset>
+
+        <div class="field" id="custom-url-field" hidden>
+          <label for="custom-url">連不上的網站</label>
+          <input id="custom-url" name="custom-url" type="text" inputmode="url" autocomplete="off"
+                 autocapitalize="off" spellcheck="false" placeholder="例如 example.com">
+          <p class="field-error" id="custom-url-error" role="alert"></p>
+        </div>
+
+        <fieldset>
+          <legend>你現在怎麼連上網路？</legend>
+          <div class="options connection" id="connection-options"></div>
+        </fieldset>
+
+        <!-- 選填，預設收起；選「下載很慢」時自動打開 -->
+        <details class="fold plan-fold" id="plan-field">
+          <summary><span class="fold-title">網路方案速度（選填）</span><span class="fold-hint">填了會比較「實測是方案的幾成」，不知道可以不填</span></summary>
+          <div class="fold-body field">
+            <label for="plan-speed" class="visually-hidden">你的網路方案速度</label>
+            <select id="plan-speed" name="plan-speed"></select>
+          </div>
+        </details>
+
+        <p class="form-error" id="form-error" role="alert"></p>
+        <button type="submit" class="button primary">開始檢測</button>
+        <p class="note">檢測約 30～60 秒。速度測量使用 Cloudflare 的伺服器，測量結果也會傳給 Cloudflare。結果會匿名儲存，不存你的 IP（<a href="privacy.html">隱私與資料來源</a>）。</p>
+      </form>
+    </section>
+
+    <!-- 第 2 步：檢測中 -->
+    <section id="step-testing" hidden aria-labelledby="testing-title">
+      <h2 id="testing-title">檢測中…</h2>
+      <progress id="progress" max="1" value="0" aria-label="檢測進度"></progress>
+      <ol class="phases">
+        <li id="phase-sites">對照各網站<span class="phase-detail"></span></li>
+        <li id="phase-speed">測量速度與延遲<span class="phase-detail"></span></li>
+      </ol>
+      <dl class="live" aria-live="polite">
+        <div><dt>下載</dt><dd id="live-down">—</dd></div>
+        <div><dt>上傳</dt><dd id="live-up">—</dd></div>
+        <div><dt>延遲</dt><dd id="live-latency">—</dd></div>
+      </dl>
+      <button type="button" class="button secondary" id="cancel">取消</button>
+    </section>
+
+    <!-- 第 3 步：結果。先寫重點：卡在哪和原因、建議、下一步；其他資料收起來，標題列寫重點，點開才看 -->
+    <section id="step-result" hidden aria-labelledby="result-title">
+      <h2 id="result-title">檢測結果</h2>
+      <p class="muted" id="result-context"></p>
+
+      <!-- 結論卡（卡在哪、原因、網路路徑、分數）和建議（由 diagnosis-view.js 產生） -->
+      <div id="diagnosis" class="diagnosis"></div>
+
+      <!-- 電信業者整體現在比平常慢：醒目提示（需要後端） -->
+      <p class="isp-now tone-warn" id="isp-alert" role="status" hidden></p>
+
+      <!-- 下一步：照建議重測；時好時壞時建議持續觀察（由 observe-flow.js 產生） -->
+      <div id="retest" class="retest" hidden>
+        <h3 id="retest-heading">下一步</h3>
+        <p class="muted" id="retest-intro"></p>
+        <div id="observe-offer" class="observe-offer" hidden></div>
+        <div class="retest-actions" id="retest-actions"></div>
+        <details id="retest-other">
+          <summary id="retest-other-summary">其他動作</summary>
+          <div class="retest-actions" id="retest-other-actions"></div>
+        </details>
+      </div>
+
+      <!-- 其他資料：預設收起來，點開或收起的狀態記在瀏覽器（folds.js） -->
+      <div class="folds">
+        <details class="fold" data-fold="basis" id="fold-basis">
+          <summary><span class="fold-title">判斷依據</span><span class="fold-hint"></span></summary>
+          <div class="fold-body" id="basis"></div>
+        </details>
+
+        <!-- 重測時：前後比較 -->
+        <details class="fold" data-fold="comparison" id="comparison" hidden>
+          <summary><span class="fold-title">前後比較</span><span class="fold-hint"></span></summary>
+          <div class="fold-body">
+            <div class="table-wrap">
+              <table class="numbers" id="comparison-table"></table>
+            </div>
+          </div>
+        </details>
+
+        <!-- 和別人比：Cloudflare Radar 與本站使用者（需要後端） -->
+        <details class="fold" data-fold="others" id="others" hidden>
+          <summary><span class="fold-title">和別人比</span><span class="fold-hint"></span></summary>
+          <div class="fold-body compare-block">
+            <p class="muted" id="others-status" aria-live="polite"></p>
+            <p class="isp-now" id="isp-now" hidden></p>
+            <div id="radar-block" hidden>
+              <h4 id="radar-title">和同電信的使用者比</h4>
+              <p id="radar-summary"></p>
+              <div class="table-wrap">
+                <table class="numbers" id="radar-table"></table>
+              </div>
+              <p class="muted" id="radar-source"></p>
+              <p class="muted" id="radar-note"></p>
+            </div>
+            <div id="site-block" hidden>
+              <h4>和 WhereLag 的使用者比</h4>
+              <p id="site-title"></p>
+              <div class="table-wrap">
+                <table class="numbers" id="site-table"></table>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 和你之前比：存在這個瀏覽器的紀錄 -->
+        <details class="fold" data-fold="mine" id="mine" hidden>
+          <summary><span class="fold-title">和你之前比</span><span class="fold-hint"></span></summary>
+          <div class="fold-body compare-block">
+            <p id="mine-text"></p>
+            <div class="table-wrap">
+              <table class="numbers" id="mine-table"></table>
+            </div>
+            <p><a href="history.html">看我的全部紀錄</a></p>
+          </div>
+        </details>
+
+        <!-- 這一輪的所有檢測（重測 2 次以上才顯示） -->
+        <details class="fold" data-fold="round" id="round" hidden>
+          <summary><span class="fold-title">這一輪的檢測</span><span class="fold-hint"></span></summary>
+          <div class="fold-body">
+            <div class="table-wrap">
+              <table class="numbers" id="round-table"></table>
+            </div>
+          </div>
+        </details>
+
+        <!-- 這一輪的持續觀察 -->
+        <details class="fold" data-fold="observations" id="observations" hidden>
+          <summary><span class="fold-title">這一輪的持續觀察</span><span class="fold-hint"></span></summary>
+          <div class="fold-body">
+            <ul class="observe-list" id="observe-list"></ul>
+          </div>
+        </details>
+
+        <details class="fold" data-fold="details" id="fold-details">
+          <summary><span class="fold-title">詳細數據</span><span class="fold-hint">電信業者和地區、速度、各網站的延遲、原始資料</span></summary>
+          <div class="fold-body">
+            <h4>連線資訊</h4>
+            <div class="table-wrap">
+              <table class="numbers" id="network-table"></table>
+            </div>
+
+            <h4>速度與延遲</h4>
+            <div class="table-wrap">
+              <table class="numbers" id="speed-table"></table>
+            </div>
+
+            <h4>各網站延遲</h4>
+            <p class="muted">「平常」是連線建立後的延遲（5 次的中位數）；「第一次」包含查詢網址和建立連線的時間。</p>
+            <div class="table-wrap">
+              <table class="numbers" id="sites-table"></table>
+            </div>
+
+            <h4>檢測資訊</h4>
+            <div class="table-wrap">
+              <table class="numbers" id="meta-table"></table>
+            </div>
+
+            <details>
+              <summary>原始資料（JSON）</summary>
+              <pre id="raw-json"></pre>
+            </details>
+          </div>
+        </details>
+      </div>
+
+      <p class="muted" id="network-note" aria-live="polite"></p>
+
+      <!-- 分享這一輪（M7，由 share-button.js 產生）：說明誰看得到、分享或複製連結 -->
+      <div class="share-box" id="share-box" hidden></div>
+
+      <button type="button" class="button secondary" id="again">從頭開始新的檢測</button>
+    </section>
+
+    <!-- 重測前的準備：說明怎麼做，做好了再開始 -->
+    <section id="step-retest" hidden aria-labelledby="retest-title">
+      <h2 id="retest-title">重測前的準備</h2>
+      <p class="retest-action-name" id="retest-action-name"></p>
+      <ol class="retest-how" id="retest-how"></ol>
+      <fieldset>
+        <legend>重測時怎麼連上網路？</legend>
+        <div class="options connection" id="retest-connection-options"></div>
+      </fieldset>
+      <p class="note">情況、網址、方案速度都和上一次一樣，方便前後比較。</p>
+      <p class="form-error" id="retest-error" role="alert"></p>
+      <button type="button" class="button primary" id="retest-start">我做好了，開始重測</button>
+      <button type="button" class="button secondary" id="retest-back">返回結果</button>
+    </section>
+
+    <!-- 持續觀察：準備 -->
+    <section id="step-observe" hidden aria-labelledby="observe-title">
+      <h2 id="observe-title">持續觀察</h2>
+      <p>開著這個網頁，每秒量一次延遲（同時連 Cloudflare 和 Google），找出延遲飆高和斷線的時間點。適合「時好時壞」、偶爾卡一下的情況。</p>
+      <fieldset>
+        <legend>觀察多久？</legend>
+        <div class="options duration" id="observe-duration-options"></div>
+      </fieldset>
+      <fieldset>
+        <legend>觀察時怎麼連上網路？</legend>
+        <div class="options connection" id="observe-connection-options"></div>
+      </fieldset>
+      <ul class="observe-tips">
+        <li>觀察時照平常那樣用網路（玩遊戲、看影片、視訊都可以），覺得卡的時候按「剛剛卡了」。</li>
+        <li>這個網頁要保持在畫面上：切到別的 App、螢幕關掉時，瀏覽器會暫停網頁，那段時間就量不到。</li>
+        <li>要在手機上玩遊戲或視訊的話，請用另一台裝置（電腦或另一支手機）連同一個網路來觀察。</li>
+        <li id="observe-data-note"></li>
+      </ul>
+      <p class="form-error" id="observe-error" role="alert"></p>
+      <button type="button" class="button primary" id="observe-start">開始觀察</button>
+      <button type="button" class="button secondary" id="observe-back">返回檢測結果</button>
+    </section>
+
+    <!-- 持續觀察：觀察中 -->
+    <section id="step-observing" hidden aria-labelledby="observing-title">
+      <h2 id="observing-title">觀察中…</h2>
+      <p class="observe-clock"><span id="observe-remaining"></span><span class="muted" id="observe-clock-detail"></span></p>
+      <progress id="observe-progress" max="1" value="0" aria-label="觀察進度"></progress>
+      <p class="note" id="observe-status" aria-live="polite"></p>
+      <dl class="live">
+        <div><dt>現在延遲</dt><dd id="observe-live-now">—</dd></div>
+        <div><dt>延遲飆高</dt><dd id="observe-live-spikes">—</dd></div>
+        <div><dt>斷線</dt><dd id="observe-live-drops">—</dd></div>
+      </dl>
+      <div id="observe-live-legend"></div>
+      <div id="observe-live-chart" class="observe-chart"></div>
+
+      <div id="observe-controls">
+        <button type="button" class="button mark" id="observe-mark">剛剛卡了</button>
+        <p class="note observe-mark-note" id="observe-mark-note" aria-live="polite">覺得卡的時候按一下，結束後會對照那個時間點的網路。</p>
+        <button type="button" class="button secondary" id="observe-stop">提前結束</button>
+        <button type="button" class="button secondary" id="observe-cancel">取消</button>
+      </div>
+
+      <!-- 結束時再測一次速度 -->
+      <div id="observe-final" hidden>
+        <h3>最後再測一次速度</h3>
+        <p class="muted">和開始時比較，看這段時間網路有沒有變化。約 35 秒，流量和一般檢測差不多。</p>
+        <progress id="observe-speed-progress" max="1" value="0" aria-label="測速進度"></progress>
+        <dl class="live" aria-live="polite">
+          <div><dt>下載</dt><dd id="observe-speed-down">—</dd></div>
+          <div><dt>上傳</dt><dd id="observe-speed-up">—</dd></div>
+          <div><dt>延遲</dt><dd id="observe-speed-latency">—</dd></div>
+        </dl>
+        <button type="button" class="button secondary" id="observe-skip">跳過，直接看結果</button>
+      </div>
+    </section>
+
+    <!-- 持續觀察：結果 -->
+    <section id="step-observe-result" hidden aria-labelledby="observe-result-title">
+      <h2 id="observe-result-title">觀察結果</h2>
+      <div id="observe-view"></div>
+      <p class="muted" id="observe-save-note" aria-live="polite"></p>
+      <div class="share-box" id="observe-share-box" hidden></div>
+      <details>
+        <summary>原始資料（JSON）</summary>
+        <pre id="observe-raw"></pre>
+      </details>
+      <button type="button" class="button primary" id="observe-again">再觀察一次</button>
+      <button type="button" class="button secondary" id="observe-to-result">返回檢測結果</button>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><a href="privacy.html">隱私與資料來源</a>・WhereLag 是開源專案（MIT 授權）<!-- M8：部署後在這裡加上 GitHub 原始碼連結 --></p>
+    <p>速度測量使用 <a href="https://github.com/cloudflare/speedtest" rel="noopener">Cloudflare speedtest</a>（MIT 授權）；電信業者與縣市查詢使用 <a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a>（CC BY 4.0）；同電信比較與網路統計的資料來自 <a href="https://radar.cloudflare.com" rel="noopener">Cloudflare Radar</a>（CC BY-NC 4.0）。</p>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

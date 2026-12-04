@@ -9,3 +9,11 @@ __pycache__/
 
 # IP 資料庫檔案太大，部署時再用腳本下載
 *.mmdb
+*.part
+
+# 本機開發用的 SQLite 資料庫
+*.db
+
+# 測試暫存
+.pytest_cache/
+backend/data/VERSION.txt

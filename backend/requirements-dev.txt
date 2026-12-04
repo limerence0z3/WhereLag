@@ -1,0 +1,4 @@
+# 開發與測試用（正式部署不需要）
+-r requirements.txt
+pytest==9.2.0
+httpx==0.29.0

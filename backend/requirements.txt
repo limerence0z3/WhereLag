@@ -1,0 +1,7 @@
+# WhereLag 後端套件（固定版本，確保每次部署結果一樣）
+fastapi==0.165.0
+uvicorn==0.55.0
+SQLAlchemy==2.1.9
+psycopg[binary]==3.3.9
+maxminddb==3.3.0
+certifi==2026.11.20

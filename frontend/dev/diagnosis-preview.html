@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>診斷預覽</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .scenario { border-top: 2px solid var(--border); margin-top: 40px; padding-top: 8px; }
+    .scenario > h2 { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <!-- 開發用：不用真的測速，直接用 tests/fixtures.js 的例子看每一種診斷畫面長什麼樣子。
+       也方便截圖放進報告。 -->
+  <header class="site-header">
+    <h1>診斷預覽</h1>
+    <p class="tagline">開發用頁面：每一種診斷結果、重測結論的畫面</p>
+  </header>
+  <main>
+    <h2>第一次檢測的診斷</h2>
+    <div id="list"></div>
+    <h2 class="scenario">引導重測的比較結論</h2>
+    <div id="retest-list"></div>
+  </main>
+
+  <script type="module">
+    import { SYMPTOMS, CONNECTION_TYPES } from '../js/config.js';
+    import { diagnose } from '../js/diagnosis.js';
+    import { basisHint, el, renderBasis, renderDiagnosis } from '../js/diagnosis-view.js';
+    import { makeFold } from '../js/folds.js';
+
+    // 判斷依據：和正式頁面一樣放在收起來的區塊裡
+    function basisFold(d) {
+      const body = el('div');
+      renderBasis(body, d);
+      const folds = el('div', null, 'folds');
+      folds.append(makeFold('preview-basis', '判斷依據', basisHint(d), body));
+      return folds;
+    }
+    import { RETEST_ACTIONS, compareRetest } from '../js/retest.js';
+    import { RETEST_SCENARIOS, SCENARIOS } from '../tests/fixtures.js';
+
+    const list = document.getElementById('list');
+    for (const { title, m } of SCENARIOS) {
+      const d = diagnose(m);
+      const section = el('section', null, 'scenario');
+      const symptom = SYMPTOMS.find((s) => s.id === m.symptom)?.label;
+      const connection = CONNECTION_TYPES.find((c) => c.id === m.connection_type)?.label;
+      const box = el('div', null, 'diagnosis');
+      renderDiagnosis(box, d);
+      box.append(basisFold(d));
+      section.append(
+        el('h2', title),
+        el('p', `情況：${symptom}｜${connection}${m.plan_mbps ? `｜方案 ${m.plan_mbps} Mbps` : ''}｜代碼：${d.code}`, 'muted'),
+        box,
+      );
+      list.append(section);
+    }
+
+    // 重測結論：結論卡片＋前後比較表（和正式頁面 main.js 的 renderComparison 一樣的欄位）
+    const CHANGE_TEXT = { better: '變好', worse: '變差', same: '差不多' };
+    const retestList = document.getElementById('retest-list');
+    for (const { title, prev, curr, action } of RETEST_SCENARIOS) {
+      const r = compareRetest(prev, curr, action, { homeConnection: 'wifi' });
+      const box = el('div', null, 'diagnosis');
+      renderDiagnosis(box, r.view);
+      box.append(basisFold(r.view));
+      const table = el('table', null, 'numbers');
+      const head = el('tr');
+      for (const h of ['項目', '重測前', '重測後', '變化']) head.append(el('th', h));
+      table.append(el('thead'), el('tbody'));
+      table.tHead.append(head);
+      for (const row of r.rows) {
+        const tr = el('tr', null, row.key ? 'key-row' : null);
+        const change = row.change == null ? '—'
+          : row.change !== 'same' && row.pct != null ? `${CHANGE_TEXT[row.change]} ${row.pct}%` : CHANGE_TEXT[row.change];
+        tr.append(el('td', row.label), el('td', row.before, 'num'), el('td', row.after, 'num'),
+          el('td', change, `num ${row.change ? `change-${row.change}` : ''}`));
+        table.tBodies[0].append(tr);
+      }
+      const section = el('section', null, 'scenario');
+      section.append(
+        el('h2', title),
+        el('p', `動作：${RETEST_ACTIONS[action].label}｜明顯變好：${r.improved}｜代碼：${r.view.code}｜下一步：${r.next.join('、') || '無'}`, 'muted'),
+        box, table,
+      );
+      retestList.append(section);
+    }
+  </script>
+</body>
+</html>

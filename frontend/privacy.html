@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>隱私與資料來源｜WhereLag</title>
+  <meta name="description" content="WhereLag 存了哪些資料、沒存哪些、保存多久、誰看得到分享連結，以及使用的開源程式和資料來源">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WhereLag">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:title" content="隱私與資料來源｜WhereLag">
+  <meta property="og:description" content="WhereLag 存了哪些資料、沒存哪些、保存多久，以及使用的開源程式和資料來源。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>WhereLag</h1>
+    <p class="tagline">找出你的網路卡在哪裡</p>
+    <nav class="site-nav" aria-label="主選單">
+      <a href="index.html">檢測</a>
+      <a href="history.html">我的紀錄</a>
+      <a href="stats.html">網路統計</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">隱私與資料來源</h2>
+      <p>WhereLag 不用登入，不用 cookie，也沒有放廣告或流量分析程式。下面說明檢測時資料去了哪裡。</p>
+
+      <h3 id="summary">重點</h3>
+      <ul>
+        <li>檢測結果會<strong>匿名</strong>存到 WhereLag 的伺服器，用來做統計和「和別人比」；<strong>不存你的 IP</strong>。</li>
+        <li>個別結果保存 <strong>90 天</strong>，之後只留下每日的統計數字。</li>
+        <li>測速用的是 Cloudflare 的伺服器，測速結果也會傳給 Cloudflare。</li>
+        <li>量各網站的延遲時，你的瀏覽器會直接連到那些網站，它們看得到你的 IP，就和平常上網一樣。</li>
+        <li>分享連結只要拿到就看得到，請只傳給你想給的人。</li>
+      </ul>
+
+      <h3 id="stored">存到伺服器的資料</h3>
+      <p>每次檢測、重測和持續觀察各存一筆：</p>
+      <div class="table-wrap">
+        <table class="numbers">
+          <thead><tr><th>種類</th><th>內容</th></tr></thead>
+          <tbody>
+            <tr><td class="nowrap">你選的</td><td>最困擾的情況、連線方式、網路方案速度（選填）、連不上的網站（只存網域名稱，例如 example.com；網址後面的路徑和參數不存）</td></tr>
+            <tr><td class="nowrap">量到的</td><td>下載和上傳速度、延遲和延遲抖動、各網站的延遲和連不連得上、Cloudflare 測速程式算的分數、測速時的錯誤訊息、用掉的流量；持續觀察每秒的延遲、按「剛剛卡了」的時間、結束時的速度</td></tr>
+            <tr><td class="nowrap">判斷結果</td><td>診斷結果、網路分數、把握程度；重測做了什麼動作、有沒有變好；持續觀察的結論</td></tr>
+            <tr><td class="nowrap">用 IP 查的</td><td>電信業者（名稱和 AS 編號）、國家和縣市（推估，可能不準）。查完 IP 就丟掉，不存進資料庫</td></tr>
+            <tr><td class="nowrap">用瀏覽器資訊判斷的</td><td>裝置類型（手機、平板、電腦）和瀏覽器種類（例如 Chrome、Safari、LINE 內建瀏覽器）。瀏覽器送來的完整資訊（User-Agent）不存</td></tr>
+            <tr><td class="nowrap">其他</td><td>伺服器收到的時間、持續觀察開始的時間、WhereLag 的版本、分享代碼（隨機產生）、「這一輪」密鑰的雜湊值（讓重測和持續觀察只能連到自己的這一輪）</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="not-stored">不會存的資料</h3>
+      <ul>
+        <li><strong>IP 位址</strong>：只在伺服器收到結果的當下用來查電信業者和縣市（用放在我們伺服器上的 DB-IP 資料庫離線查詢，不會把 IP 送給別人），以及限制每小時的儲存次數。限制次數時只在記憶體裡記 IP 加上隨機值之後的雜湊，伺服器重新啟動就清空；伺服器的存取紀錄也已關閉，不會寫下 IP。</li>
+        <li>姓名、Email、帳號、精確位置（GPS）、Wi-Fi 名稱：WhereLag 都不會問，也拿不到。</li>
+        <li>「我的紀錄」：只存在你的瀏覽器裡（見下面）。</li>
+      </ul>
+      <p class="muted">放網站的服務（網頁放在 GitHub Pages、伺服器放在 Render）可能依它們自己的規定，保留一段時間的連線紀錄（包含 IP），這部分不是 WhereLag 的程式控制的。存下來的資料放在 Neon 的資料庫服務，只有 WhereLag 的伺服器會連過去，你的瀏覽器不會直接連到 Neon。</p>
+
+      <h3 id="retention">保存多久</h3>
+      <ul>
+        <li>個別的檢測和持續觀察保存 90 天（以台灣時間的日期計算）。之後先彙整成每日統計（每天、每家電信、每個縣市、每種連線方式的次數和中位數），再把個別紀錄刪掉。</li>
+        <li>清理在每天第一次有人使用 WhereLag 時自動執行。超過 90 天的分享連結，就算還沒清理，也打不開。</li>
+        <li>目前沒有提供提早刪除的功能。如果不想被別人看到，就不要分享連結。</li>
+      </ul>
+
+      <h3 id="third-parties">檢測時會連到的其他網站</h3>
+      <ul>
+        <li><strong>Cloudflare</strong>（speed.cloudflare.com）：測速時下載和上傳測試用的資料；測速程式庫在測完後也會把測速結果（速度、延遲等數字）傳給 Cloudflare。持續觀察時每秒連兩次（取比較快的一次）。Cloudflare 看得到你的 IP，依 <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">Cloudflare 的隱私政策</a>處理。</li>
+        <li><strong>對照的網站</strong>：Google、YouTube、Cloudflare、Facebook、Instagram、蝦皮、PTT，以及你輸入的連不上的網站。持續觀察時每秒連兩次 Google。只送很小的請求、量回應要多久；不帶 cookie，也不告訴對方你是從 WhereLag 連過去的。這些網站看得到你的 IP，就和平常上網一樣。</li>
+        <li><strong>Cloudflare Radar</strong>：「和別人比」和網路統計頁的同電信資料，由 WhereLag 的伺服器去查，只送電信業者的 AS 編號和國家，不送你的 IP。</li>
+      </ul>
+
+      <h3 id="browser">存在你瀏覽器裡的資料</h3>
+      <ul>
+        <li><strong>我的紀錄</strong>：每次檢測和持續觀察的摘要，最多 100 筆，用來「和你之前比」。可以在<a href="history.html">我的紀錄</a>按「清除全部紀錄」，或清除瀏覽器資料刪掉。清除這裡不會刪掉伺服器上的結果。</li>
+        <li><strong>這一輪的檢測</strong>：重測時要和前一次比較，所以暫存在這個分頁（sessionStorage），關掉分頁就清掉。</li>
+        <li><strong>畫面設定</strong>：結果頁哪些區塊是打開的。</li>
+        <li>這些資料用瀏覽器的 localStorage 和 sessionStorage 保存，不是 cookie。只有「這一輪」的密鑰和第一次檢測的分享代碼，會在儲存重測和持續觀察時一起送出，用來連成同一輪（伺服器只存密鑰的雜湊值）；其他的不會傳到伺服器。</li>
+      </ul>
+
+      <h3 id="sharing">分享連結誰看得到</h3>
+      <ul>
+        <li>分享連結裡有一段隨機的分享代碼，猜不到；但<strong>拿到連結的人都看得到</strong>，他也可以再傳給別人。</li>
+        <li>看得到：那一輪的診斷、原因和建議、量到的數字（包含之後的重測和持續觀察）、你選的情況、網路方案速度（有填的話）、重測時做了什麼、按「剛剛卡了」的時間、電信業者、縣市、連線方式、裝置類型、檢測時間，以及你輸入的網站網域名稱。</li>
+        <li>看不到：你的 IP（本來就沒存）、瀏覽器種類、「我的紀錄」。分享頁也不顯示「和別人比」（那是和當時其他使用者比，之後看已經不準）。</li>
+        <li>分享頁用最新的診斷規則重新判斷，規則更新過的話會註明，結果可能和當時看到的不同。</li>
+        <li>連結在結果保存期限（90 天）過後失效。</li>
+      </ul>
+
+      <h3 id="statistics">統計怎麼用</h3>
+      <p>網路統計頁和「和 WhereLag 的使用者比」只顯示很多筆結果合起來的數字（次數、中位數），看不到任何一個人的結果。各家電信的速度中位數、和同電信的使用者比，都要累積至少 10 筆才顯示。</p>
+
+      <h3 id="sources">開源程式和資料來源</h3>
+      <div class="table-wrap">
+        <table class="numbers">
+          <thead><tr><th>名稱</th><th>用在哪裡</th><th>授權</th></tr></thead>
+          <tbody>
+            <tr><td><a href="https://github.com/cloudflare/speedtest" rel="noopener">Cloudflare speedtest</a> 1.17.0</td><td>量速度和延遲</td><td class="nowrap">MIT</td></tr>
+            <tr><td><a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a>（IP to City Lite、IP to ASN Lite）</td><td>從 IP 查電信業者和縣市</td><td class="nowrap"><a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a></td></tr>
+            <tr><td><a href="https://radar.cloudflare.com" rel="noopener">Cloudflare Radar</a></td><td>和同電信的使用者比、網路統計頁</td><td class="nowrap"><a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener">CC BY-NC 4.0</a></td></tr>
+            <tr><td>WhereLag</td><td>這個網站本身（網頁和伺服器程式）</td><td class="nowrap">MIT</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">WhereLag 是課程期末專題，非商業用途。</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><a href="privacy.html" aria-current="page">隱私與資料來源</a>・WhereLag 是開源專案（MIT 授權）<!-- M8：部署後在這裡加上 GitHub 原始碼連結 --></p>
+    <p>速度測量使用 <a href="https://github.com/cloudflare/speedtest" rel="noopener">Cloudflare speedtest</a>（MIT 授權）；電信業者與縣市查詢使用 <a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a>（CC BY 4.0）；同電信比較與網路統計的資料來自 <a href="https://radar.cloudflare.com" rel="noopener">Cloudflare Radar</a>（CC BY-NC 4.0）。</p>
+  </footer>
+</body>
+</html>
