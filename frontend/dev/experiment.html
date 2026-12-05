@@ -54,6 +54,7 @@
     import { OBSERVE_CONFIG, OBSERVE_TARGETS } from '../js/config.js';
     import { startObserver } from '../js/observer.js';
     import { analyzeObservation, OBSERVE_LABELS } from '../js/observe.js';
+    import { compareRetest } from '../js/retest.js';
 
     const KEY = 'wherelag-experiment-v1';
     const $ = (id) => document.getElementById(id);
@@ -75,6 +76,9 @@
         correct: ['looks_fine', 'mostly_fine'], lenient: [] },
       // 持續觀察：correct 是觀察結論；另外要「至少一次飆高或斷線落在干擾時段」才算抓到
       intermittent: { label: '時好時壞（觀察 60 秒，第 20～40 秒自己製造干擾）', mode: 'observe', connection: 'wifi',
+        durationS: 60, interfere: [20, 40], correct: ['obs_unstable', 'obs_one_spike', 'obs_drops'], lenient: [] },
+      // 第一輪 intermittent 的下載干擾要 200 MB，被 Cloudflare 拒絕（403），實際只有上傳在塞；修正後重測記成 intermittent_v2
+      intermittent_v2: { label: '時好時壞・重測（修正後：4 條下載＋2 條上傳）', mode: 'observe', connection: 'wifi',
         durationS: 60, interfere: [20, 40], correct: ['obs_unstable', 'obs_one_spike', 'obs_drops'], lenient: [] },
       observe_quiet: { label: '觀察對照（觀察 60 秒，不製造干擾）', mode: 'observe', connection: 'wifi',
         durationS: 60, interfere: null, correct: ['obs_stable'], lenient: ['obs_one_spike'] },
@@ -136,12 +140,13 @@
       };
     }
 
-    // 干擾：同時開 4 條下載、2 條上傳到 Cloudflare 測速伺服器，把網路塞滿，到 signal 取消為止
+    // 干擾：同時開 4 條下載、2 條上傳到 Cloudflare 測速伺服器，把網路塞滿，到 signal 取消為止。
+    // 下載檔案要小於 100 MB：speed.cloudflare.com 對 100 MB 以上的請求回 403（內容只有一個「0」）
     async function interfere(signal) {
       const down = async () => {
         while (!signal.aborted) {
           try {
-            const r = await fetch('https://speed.cloudflare.com/__down?bytes=200000000', { cache: 'no-store', signal });
+            const r = await fetch('https://speed.cloudflare.com/__down?bytes=50000000', { cache: 'no-store', signal });
             const reader = r.body.getReader();
             while (!(await reader.read()).done) { /* 丟掉資料 */ }
           } catch { /* 取消或失敗就結束這一輪 */ }
@@ -275,6 +280,21 @@
       $('stop').disabled = true;
     });
     $('stop').addEventListener('click', () => controller?.abort());
+
+    // 引導重測示範（在瀏覽器主控台呼叫）：重測前量一次、換條件（例如改接網路線）後再量一次，
+    // 再用正式網站同一個 compareRetest 算前後比較的結論。量測物件只留在這個分頁，不存、不送出。
+    window.__retest = {
+      async measure(scenarioId, connection) {
+        const sc = { ...SCENARIOS[scenarioId], connection };
+        const m = await measureOnce(sc, Number($('plan').value) || null, new AbortController().signal);
+        return { m, code: diagnose(m).code };
+      },
+      compare(prevM, currM, action) {
+        const r = compareRetest(prevM, currM, action);
+        return { improved: r.improved, code: r.view.code, headline: r.view.headline, reasons: r.view.reasons,
+          next: r.next, rows: r.rows };
+      },
+    };
   </script>
 </body>
 </html>
