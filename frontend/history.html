@@ -18,7 +18,7 @@
 <body>
   <header class="site-header">
     <h1>WhereLag</h1>
-    <p class="tagline">找出你的網路卡在哪裡</p>
+    <p class="tagline">網路卡頓測試查找</p>
     <nav class="site-nav" aria-label="主選單">
       <a href="index.html">檢測</a>
       <a href="history.html" aria-current="page">我的紀錄</a>
@@ -29,10 +29,9 @@
   <main>
     <section aria-labelledby="history-title">
       <h2 id="history-title">我的紀錄</h2>
-      <p class="muted">這些紀錄只存在這個瀏覽器，不用登入；換瀏覽器、換裝置或清除瀏覽器資料後就看不到了。最多保留最近 100 筆。
-        清除這裡的紀錄不會刪掉伺服器上匿名儲存的結果（那些 90 天後自動刪除）。</p>
-      <!-- 說明文字由 history-page.js 放入（和結果頁的分享說明共用 share-button.js 的 SHARE_VISIBLE_NOTE） -->
-      <p class="muted" id="history-share-note">有「分享」按鈕的紀錄可以分享連結。</p>
+      <p class="muted">紀錄只存在這個瀏覽器（最多 100 筆），清除不會刪掉伺服器上的匿名結果。</p>
+      <!-- 分享說明由 history-page.js 放入（和結果頁共用 share-button.js 的 SHARE_VISIBLE_NOTE）；兩段合起來在 100 字以內 -->
+      <p class="muted" id="history-share-note"></p>
       <p id="history-summary"></p>
       <ol class="history-list" id="history-list"></ol>
       <p id="history-empty" hidden></p>

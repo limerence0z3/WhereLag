@@ -28,7 +28,7 @@ const $ = (id) => document.getElementById(id);
 const SITES_WEIGHT = 0.15;
 const STEPS = ['step-select', 'step-testing', 'step-result', 'step-retest', 'step-observe', 'step-observing', 'step-observe-result'];
 const ROUND_KEY = 'wherelag-round-v1';
-const TITLE_HOME = 'WhereLag｜找出你的網路卡在哪裡';
+const TITLE_HOME = 'WhereLag｜網路卡頓測試查找';
 
 let abortController = null;
 let runCounter = 0;        // 每次檢測加 1；儲存結果回來時，用它確認畫面還是同一次檢測
@@ -167,7 +167,7 @@ function readForm() {
   const symptom = selectedValue('symptom');
   const connection = selectedValue('connection');
   if (!symptom) {
-    $('form-error').textContent = '請先選擇最困擾你的情況。';
+    $('form-error').textContent = '請先選擇遇到什麼問題。';
     return null;
   }
   if (!connection) {

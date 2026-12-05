@@ -1,6 +1,7 @@
 // 分享連結（M7）的單元測試：cd frontend && node --test tests/*.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { RULES_VERSION, diagnose } from '../js/diagnosis.js';
 import { taiwanHourMinuteText } from '../js/chart.js';
@@ -9,7 +10,7 @@ import {
 } from '../js/observe.js';
 import { comparisonRows, metaRows, roundRows, siteRows, speedRows, taiwanDateTimeText } from '../js/result-tables.js';
 import { compareRetest } from '../js/retest.js';
-import { SHARE_KEEP_DAYS, SHARE_VISIBLE_NOTE, shareUrl, shareable } from '../js/share-button.js';
+import { SHARE_DETAIL_HREF, SHARE_KEEP_DAYS, SHARE_VISIBLE_NOTE, shareUrl, shareable } from '../js/share-button.js';
 import {
   buildRound, comparisonDiffers, contextText, ispText, regionText, roundLine, rulesChanged, shareIdFrom, testStartIso,
   toMeasurement, toObservation,
@@ -270,8 +271,15 @@ test('前後比較和當時存的不同（中間有檢測沒存到）要註明�
   assert.equal(buildRound({ tests: [], observations: [] }).truncated, false);
 });
 
-test('分享說明寫出分享頁會顯示的使用者輸入', () => {
-  for (const item of ['你選的情況', '網路方案速度', '重測時做了什麼', '剛剛卡了', '網域名稱', '持續觀察', '看不到你的 IP']) {
+test('分享說明只寫重點，逐項清單在隱私頁', () => {
+  for (const item of ['所有內容', '你選和填的資料', '電信業者', '縣市', '看不到你的 IP', '90 天']) {
     assert.ok(SHARE_VISIBLE_NOTE.includes(item), item);
+  }
+  assert.ok(SHARE_VISIBLE_NOTE.length <= 60, `太長：${SHARE_VISIBLE_NOTE.length} 字`);
+  assert.equal(SHARE_DETAIL_HREF, 'privacy.html#sharing');
+  const privacy = readFileSync(new URL('../privacy.html', import.meta.url), 'utf8');
+  assert.ok(privacy.includes('id="sharing"'));
+  for (const item of ['你選的情況', '網路方案速度', '重測時做了什麼', '剛剛卡了', '網域名稱', '持續觀察', '電信業者', '縣市']) {
+    assert.ok(privacy.includes(item), `隱私頁少了：${item}`);
   }
 });

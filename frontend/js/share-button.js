@@ -6,10 +6,17 @@ import { el } from './diagnosis-view.js';
 
 export const SHARE_TITLE = 'WhereLag 網路檢測結果';
 export const SHARE_KEEP_DAYS = 90; // 後端保存 90 天，之後連結就打不開
-// 拿到連結的人看得到什麼（結果頁、觀察結果頁、「我的紀錄」都顯示這一段，隱私頁 privacy.html 的「分享連結誰看得到」也要一致）
-export const SHARE_VISIBLE_NOTE = '拿到連結的人都看得到：這一輪的診斷和數字（包含之後的重測和持續觀察）、你選的情況、'
-  + '網路方案速度（有填的話）、重測時做了什麼、按「剛剛卡了」的時間、電信業者、縣市、連線方式、裝置類型、檢測時間，'
-  + '以及你輸入的網站網域名稱。看不到你的 IP（我們沒有存）。連結 90 天後失效。';
+// 拿到連結的人看得到什麼（結果頁、觀察結果頁、「我的紀錄」都顯示這一段，後面接「完整說明」連結）。
+// 只寫重點（2026-12-05 使用者要求說明在 100 字以內）；逐項清單在隱私頁 privacy.html 的「分享連結誰看得到」
+export const SHARE_VISIBLE_NOTE = '拿到連結的人看得到這一輪的所有內容（含你選和填的資料）、電信業者和縣市，看不到你的 IP；連結 90 天後失效。';
+export const SHARE_DETAIL_HREF = 'privacy.html#sharing';
+
+// 分享說明後面的「完整說明」連結（連到隱私頁的逐項清單）
+export function shareDetailLink() {
+  const a = el('a', '完整說明');
+  a.href = SHARE_DETAIL_HREF;
+  return a;
+}
 // 分享選單裡的文字。不寫某一次的結論：連結打開的是整輪，最上面是最後一次檢測，可能和分享的那一筆不同
 export const SHARE_TEXT = '我用 WhereLag 檢測了網路，結果在這裡：';
 
@@ -78,6 +85,7 @@ let boxCount = 0;
 export function renderShareBox(container, { shareId = null, disabledReason = '', text = SHARE_TEXT } = {}) {
   const n = ++boxCount;
   const note = el('p', SHARE_VISIBLE_NOTE, 'muted');
+  note.append(shareDetailLink());
   note.id = `share-note-${n}`;
   const button = el('button', shareButtonLabel(), 'button secondary');
   button.type = 'button';

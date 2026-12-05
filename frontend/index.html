@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- 只執行 WhereLag 自己的程式（不能插入別的程式碼）；connect-src 要允許所有 https 網站，因為檢測時要連各個對照網站和使用者輸入的網站；127.0.0.1:8000 是本機開發用的後端 -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https: http://127.0.0.1:8000 http://localhost:8000; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
-  <title>WhereLag｜找出你的網路卡在哪裡</title>
+  <title>WhereLag｜網路卡頓測試查找</title>
   <meta name="description" content="網路很慢、影片緩衝、遊戲 lag？WhereLag 用 30 秒檢測，告訴你問題可能在 Wi-Fi、電信業者還是網站，以及該怎麼做。">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WhereLag">
   <meta property="og:locale" content="zh_TW">
-  <meta property="og:title" content="WhereLag｜找出你的網路卡在哪裡">
+  <meta property="og:title" content="WhereLag｜網路卡頓測試查找">
   <meta property="og:description" content="網路很慢、影片緩衝、遊戲 lag？WhereLag 用 30 秒檢測，告訴你問題可能在 Wi-Fi、電信業者還是網站，以及該怎麼做。">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
@@ -18,7 +18,7 @@
 <body>
   <header class="site-header">
     <h1>WhereLag</h1>
-    <p class="tagline">找出你的網路卡在哪裡</p>
+    <p class="tagline">網路卡頓測試查找</p>
     <nav class="site-nav" aria-label="主選單">
       <a href="index.html" aria-current="page">檢測</a>
       <a href="history.html">我的紀錄</a>
@@ -32,7 +32,7 @@
       <h2 id="select-title" class="visually-hidden">開始檢測</h2>
       <form id="select-form" novalidate>
         <fieldset>
-          <legend>哪件事最困擾你？</legend>
+          <legend>遇到什麼問題？</legend>
           <div class="options symptoms" id="symptom-options"></div>
         </fieldset>
 

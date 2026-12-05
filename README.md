@@ -1,6 +1,6 @@
 # WhereLag
 
-找出你的網路卡在哪裡。　[English](README.en.md)
+網路卡頓測試查找。　[English](README.en.md)
 
 **網址：<https://limerence0z3.github.io/WhereLag/>**
 

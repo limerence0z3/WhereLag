@@ -9,7 +9,7 @@ import { HISTORY_KEY, browserStorage, clearHistory, loadHistory } from './histor
 import { OBSERVE_LABELS, durationText } from './observe.js';
 import { RETEST_ACTIONS } from './retest.js';
 import {
-  SHARE_RESULT_TEXT, SHARE_TEXT, SHARE_VISIBLE_NOTE, selectLink, shareLink, shareUrl, shareable,
+  SHARE_RESULT_TEXT, SHARE_TEXT, SHARE_VISIBLE_NOTE, selectLink, shareDetailLink, shareLink, shareUrl, shareable,
 } from './share-button.js';
 
 const $ = (id) => document.getElementById(id);
@@ -161,5 +161,6 @@ $('history-list').addEventListener('focusout', () => {
   });
 });
 
-$('history-share-note').textContent = `有「分享」按鈕的紀錄可以分享連結。${SHARE_VISIBLE_NOTE}`;
+$('history-share-note').textContent = SHARE_VISIBLE_NOTE;
+$('history-share-note').append(shareDetailLink());
 render();

@@ -12,15 +12,15 @@ export const PRODUCTION_API = 'https://wherelag-api.onrender.com';
 export const API_BASE = IS_LOCAL ? 'http://127.0.0.1:8000' : PRODUCTION_API;
 export const API_SAVE_TIMEOUT_MS = 60000; // Render 免費方案休眠後喚醒約 1 分鐘
 
-// 症狀（單選）。id 會存進資料庫，不要隨便改；label、hint 是畫面上的文字。
+// 症狀（單選）。id 會存進資料庫，不要隨便改；label 是畫面上的文字（2026-12-05 起不顯示說明，選項只寫名稱）。
 export const SYMPTOMS = [
-  { id: 'slow_web', label: '網頁開很慢', hint: '點開網頁要等很久才出來' },
-  { id: 'video_buffering', label: '影片一直緩衝', hint: '影片卡住轉圈圈，或畫質突然變差' },
-  { id: 'game_lag', label: '遊戲 lag', hint: '延遲很高、角色瞬移、操作慢半拍' },
-  { id: 'call_choppy', label: '視訊斷斷續續', hint: '視訊或語音通話畫面卡、聲音斷掉' },
-  { id: 'site_down', label: '某個網站連不上', hint: '其他網站正常，就某一個打不開', needsUrl: true },
-  { id: 'slow_download', label: '下載很慢', hint: '下載檔案、更新遊戲或 App 很久' },
-  { id: 'unstable', label: '時好時壞', hint: '一下正常一下卡住，抓不到規律' },
+  { id: 'slow_web', label: '網頁開很慢' },
+  { id: 'video_buffering', label: '影片一直緩衝' },
+  { id: 'game_lag', label: '遊戲 lag' },
+  { id: 'call_choppy', label: '視訊斷斷續續' },
+  { id: 'site_down', label: '某個網站連不上', needsUrl: true },
+  { id: 'slow_download', label: '下載很慢' },
+  { id: 'unstable', label: '時好時壞' },
 ];
 
 // 連線方式（單選）。瀏覽器無法可靠偵測，所以請使用者自己選（見 docs/m0-技術驗證.md）。
