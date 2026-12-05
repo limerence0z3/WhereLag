@@ -1,15 +1,14 @@
 // 分享頁（M7）：用網址的分享代碼向後端拿整輪的資料，用現在的規則重新診斷後顯示。
-// 先寫重點：最後一次檢測的結論卡和建議 → 持續觀察（標題列寫結論）→ 收起來的判斷依據、前後比較、這一輪的檢測、詳細數據。
+// 先寫重點：最後一次檢測的結論卡和建議 → 持續觀察（標題寫結論）→ 收起來的判斷依據、前後比較、這一輪的檢測、詳細數據。
 // 不顯示「和別人比」：那是和檢測當時的其他使用者比，之後才打開連結時已經不準了。
 
 import { fetchShared } from './api.js';
 import { taiwanTimeText } from './chart.js';
 import { gradeOf } from './diagnosis.js';
-import { basisHint, el, fillTable, renderBasis, renderDiagnosis } from './diagnosis-view.js';
-import { makeFold, rememberFolds, setFoldHint } from './folds.js';
+import { el, fillTable, renderBasis, renderDiagnosis } from './diagnosis-view.js';
+import { makeFold, rememberFolds } from './folds.js';
 import { OBSERVE_LABELS, durationText } from './observe.js';
 import { renderObservation } from './observe-view.js';
-import { RETEST_ACTIONS } from './retest.js';
 import {
   fillComparisonTable, fillMetaTable, fillRoundTable, fillSitesTable, fillSpeedTable, taiwanDateTimeText,
 } from './result-tables.js';
@@ -68,11 +67,9 @@ function renderTests(round) {
 
   $('share-basis-fold').hidden = false;
   renderBasis($('share-basis'), last.view);
-  setFoldHint($('share-basis-fold'), basisHint(last.view));
 
   $('share-comparison').hidden = !last.comparison;
   if (last.comparison) {
-    setFoldHint($('share-comparison'), `${RETEST_ACTIONS[last.action].phrase}前後的數字`);
     fillComparisonTable($('share-comparison-table'), last.comparison);
   }
   // 規則沒變、前後比較卻和當時不同：中間可能有一次檢測沒存到（規則變了的話，上面已經有說明）
@@ -81,7 +78,6 @@ function renderTests(round) {
   // 和結果頁一樣：重測 2 次以上（共 3 次檢測）才列出整輪
   $('share-round').hidden = round.tests.length < 3;
   if (round.tests.length >= 3) {
-    setFoldHint($('share-round'), `共 ${round.tests.length} 次：第一次檢測和 ${round.tests.length - 1} 次重測`);
     fillRoundTable($('share-round-table'), round.tests);
   }
 
@@ -109,22 +105,23 @@ function renderTests(round) {
   document.title = `${last.view.headline}｜WhereLag`;
 }
 
-// 這一輪的持續觀察：一次一個收起來的區塊，標題列寫結論
+// 這一輪的持續觀察：一次一個收起來的區塊，標題寫結論和時間（例如「很穩｜持續觀察 3 分鐘（12/4 14:00 開始）」）
 function renderObservationFolds(round) {
   $('share-observations').hidden = !round.observations.length;
   const items = round.observations.map((obs) => {
     const body = el('div');
     const after = obs.after_test != null && round.tests.length > 1 ? `，第 ${obs.after_test + 1} 次檢測之後` : '';
-    const fold = makeFold('share-observation', `持續觀察 ${durationText(obs.elapsed_s)}（${taiwanTimeText(obs.started_at)} 開始${after}）`, '', body);
-    return { obs, body, fold };
+    const title = `持續觀察 ${durationText(obs.elapsed_s)}（${taiwanTimeText(obs.started_at)} 開始${after}）`;
+    const fold = makeFold('share-observation', title, body);
+    return { obs, body, fold, title };
   });
   // 先放進頁面再畫：打開的區塊裡，時間軸圖才量得到寬度（收起來的等打開時再依寬度重畫）
   $('share-observe-list').replaceChildren(...items.map((x) => x.fold));
-  for (const { obs, body, fold } of items) {
+  for (const { obs, body, fold, title } of items) {
     const r = renderObservation(body, obs, observeContext(round, obs, { headingLevel: 4 }));
     const note = approximateNote(obs);
     if (note) body.append(note);
-    setFoldHint(fold, `${OBSERVE_LABELS[r.analysis.code]}・${r.description.headline}`);
+    fold.querySelector('.fold-title').textContent = `${OBSERVE_LABELS[r.analysis.code]}｜${title}`;
   }
 }
 

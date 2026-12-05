@@ -111,15 +111,7 @@ export function chartTableRows(points) {
 
 // ---------- WhereLag 使用者 ----------
 
-// 長條圖收起來時的重點：最多的那一項
-function topHint(bars, note) {
-  if (!bars.length) return note;
-  const top = bars.reduce((a, b) => (b.ratio > a.ratio ? b : a));
-  return `最多：${top.label}，${top.value}`;
-}
-
 // 回傳 null（沒有資料）或各區塊要顯示的內容；樣本不夠的區塊只給 note。
-// hint：區塊收起來時，標題列寫的一行重點（M7「先寫重點」）
 export function siteOverview(site) {
   if (!site) return null;
   const min = site.min_count;
@@ -166,8 +158,6 @@ export function siteOverview(site) {
     }
     : { note: `還沒有電信業者累積到 ${min} 次第一次檢測，累積夠了才顯示。`, rows: [] };
 
-  isps.hint = isps.rows.length ? `${isps.rows.length} 家電信累積了 ${min} 次以上的檢測` : isps.note;
-  diagnoses.hint = topHint(diagnoses.bars, diagnoses.note);
 
   // 重測動作：次數夠才算改善比例
   const retests = site.retests.length
@@ -181,13 +171,6 @@ export function siteOverview(site) {
       ]),
     }
     : { note: '還沒有人使用引導重測。', rows: [] };
-  const counted = site.retests.filter((r) => r.count >= min);
-  if (counted.length) {
-    const best = counted.reduce((a, b) => (b.improved / b.count > a.improved / a.count ? b : a));
-    retests.hint = `改善比例最高：${RETEST_ACTIONS[best.action]?.phrase ?? best.action}（${Math.round((best.improved / best.count) * 100)}%）`;
-  } else {
-    retests.hint = site.retests.length ? `每個動作的重測都還不到 ${min} 次，還不能比較` : retests.note;
-  }
 
   // 持續觀察（M6）的結論：舊版後端沒有這一項就不顯示
   const obs = site.observations;
@@ -207,7 +190,6 @@ export function siteOverview(site) {
   } else if (obs) {
     observations = { note: `有結論的持續觀察還不到 ${min} 次（目前 ${obs.counted} 次），累積夠了才顯示。`, bars: [] };
   }
-  if (observations) observations.hint = topHint(observations.bars, observations.note);
 
   return {
     totals,

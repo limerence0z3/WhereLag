@@ -9,10 +9,10 @@ import { APP_VERSION, SPEEDTEST_LIB_VERSION, SYMPTOMS, CONNECTION_TYPES, SITE_TA
 import { measureSites, normalizeCustomUrl } from './sites.js';
 import { runSpeedTest } from './speed.js';
 import { fetchComparison, saveMeasurement, wake } from './api.js';
-import { describeHistory, describeIspNow, describeRadar, describeSite, othersHint } from './compare.js';
+import { describeHistory, describeIspNow, describeRadar, describeSite } from './compare.js';
 import { diagnose } from './diagnosis.js';
-import { basisHint, el, fillTable, renderBasis, renderDiagnosis } from './diagnosis-view.js';
-import { rememberFolds, setFoldHint } from './folds.js';
+import { el, fillTable, renderBasis, renderDiagnosis } from './diagnosis-view.js';
+import { rememberFolds } from './folds.js';
 import { addToHistory, browserStorage, compareWithHistory, historyEntry, loadHistory, updateHistory } from './history.js';
 import { shouldOfferObserve } from './observe.js';
 import { createObserveFlow } from './observe-flow.js';
@@ -365,7 +365,6 @@ function renderComparison(comparison) {
     return;
   }
   $('comparison').hidden = false;
-  setFoldHint($('comparison'), `${RETEST_ACTIONS[comparison.action].phrase}前後的數字`);
   fillComparisonTable($('comparison-table'), comparison);
 }
 
@@ -434,7 +433,6 @@ function renderRound(index) {
   const tests = round.tests.slice(0, index + 1);
   $('round').hidden = tests.length < 3;
   if (tests.length < 3) return;
-  setFoldHint($('round'), `共 ${tests.length} 次：第一次檢測和 ${tests.length - 1} 次重測`);
   fillRoundTable($('round-table'), tests);
 }
 
@@ -462,7 +460,6 @@ function showTest(index) {
 
   renderDiagnosis($('diagnosis'), view);
   renderBasis($('basis'), view);
-  setFoldHint($('fold-basis'), basisHint(view));
   renderComparison(comparison);
   const offering = index === round.tests.length - 1 && shouldOfferObserve(round.symptom, code);
   renderRetest(index, view, comparison, offering);
@@ -487,7 +484,6 @@ function renderOthers(test) {
   if (!test.saved) {
     const saving = savingTests.has(test) && !test.saveError;
     $('others-status').textContent = saving ? '正在和其他使用者比較…' : '這次結果沒有存到 WhereLag 伺服器，所以沒辦法和別人比較。';
-    setFoldHint($('others'), saving ? '比較中…' : '這次沒辦法比較');
     return;
   }
   const shareId = test.saved.share_id;
@@ -504,12 +500,10 @@ function renderOthers(test) {
   }
   if (entry.error) {
     $('others-status').textContent = '暫時連不上 WhereLag 伺服器，沒辦法和別人比較。';
-    setFoldHint($('others'), '這次沒辦法比較');
     return;
   }
   if (!entry.data) {
     $('others-status').textContent = '正在和其他使用者比較…';
-    setFoldHint($('others'), '比較中…');
     return;
   }
   $('others-status').textContent = '';
@@ -549,7 +543,6 @@ function fillOthers(data) {
   }
 
   const site = describeSite(data.site, ispName);
-  setFoldHint($('others'), othersHint(now, radar, site));
   if (site) {
     $('site-block').hidden = false;
     if (site.status === 'ok') {
@@ -577,7 +570,6 @@ function renderMine(test) {
   }
   const r = describeHistory(compareWithHistory(list, current, { roundId: round.id }), current.connection_type);
   $('mine').hidden = false;
-  setFoldHint($('mine'), r.short);
   $('mine-text').textContent = r.text;
   if (r.rows) {
     fillTable($('mine-table'), ['項目', r.usualLabel, '這次', '比較'], r.rows.map((x) => [

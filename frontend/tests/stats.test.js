@@ -126,19 +126,12 @@ test('本站：樣本夠時的各區塊', () => {
     ['會斷線', 1 / 3, '3 次（25%）'],
   ]);
   assert.match(v.observations.note, /^12 次持續觀察的結論（另外 2 次觀察太短/);
-
-  // 收起來時的重點
-  assert.equal(v.diagnoses.hint, '最多：正常，12 次（60%）');
-  assert.equal(v.observations.hint, '最多：很穩，9 次（75%）');
-  assert.equal(v.isps.hint, '1 家電信累積了 10 次以上的檢測');
-  assert.equal(v.retests.hint, '改善比例最高：走到路由器旁邊（75%）'); // 改接網路線只有 3 次，不算
 });
 
 test('本站：持續觀察不到 10 次、或舊版後端沒有這一項', () => {
   const few = siteOverview({ ...SITE, observations: { total: 5, counted: 4, conclusions: [{ code: 'obs_stable', count: 4 }] } });
   assert.deepEqual(few.observations.bars, []);
   assert.match(few.observations.note, /還不到 10 次（目前 4 次）/);
-  assert.equal(few.observations.hint, few.observations.note);
   const { observations, ...old } = SITE;
   assert.equal(siteOverview(old).observations, null);
 });
@@ -151,10 +144,5 @@ test('本站：樣本不夠時只顯示說明', () => {
   assert.deepEqual(v.isps.rows, []);
   assert.match(v.isps.note, /還沒有電信業者累積到 10 次/);
   assert.equal(v.retests.note, '還沒有人使用引導重測。');
-  assert.equal(v.diagnoses.hint, v.diagnoses.note);
-  assert.equal(v.isps.hint, v.isps.note);
-  assert.equal(v.retests.hint, '還沒有人使用引導重測。');
-  const fewRetests = siteOverview({ ...SITE, retests: [{ action: 'wired', count: 3, improved: 3 }] });
-  assert.equal(fewRetests.retests.hint, '每個動作的重測都還不到 10 次，還不能比較');
   assert.equal(siteOverview(null), null);
 });

@@ -106,7 +106,7 @@ export function renderObservation(container, obs, ctx = {}) {
     connection: obs.connection, symptom: obs.symptom, bloatPoor: ctx.bloatPoor, durationS: obs.duration_s, timeOf,
   });
 
-  // 先寫重點：結論（卡在哪、原因）→ 建議 → 時間軸；事件列表、前後測速收起來，標題列寫重點
+  // 先寫重點：結論（卡在哪、原因）→ 建議 → 時間軸；事件列表、前後測速收起來，要看的人自己點開
   const context = el('p', [
     ctx.symptomLabel && `你選的情況：${ctx.symptomLabel}`,
     ctx.connectionLabel && `連線方式：${ctx.connectionLabel}`,
@@ -144,13 +144,9 @@ export function renderObservation(container, obs, ctx = {}) {
   const events = a.events.length
     ? tableBlock(['', '開始', '多久', '最高延遲'], eventRows(a, timeOf), [2, 3])
     : el('p', '這段時間沒有延遲飆高，也沒有斷線。', 'muted');
-  const eventsHint = a.events.length
-    ? `延遲飆高 ${a.spike_count} 次、斷線 ${a.drop_count} 次・平常延遲 ${formatValue('latency', a.baseline)}`
-    : `沒有延遲飆高，也沒有斷線・平常延遲 ${formatValue('latency', a.baseline)}`;
 
   // 開始和結束的速度（收起來；compare-block：項目名稱不換行、最後一欄可以換行，和結果頁的比較表一樣）
   const speedBlock = [];
-  let speedHint;
   if (obs.end_speed) {
     const rows = speedRows(ctx.startSpeed, obs.end_speed);
     speedBlock.push(tableBlock(['項目', '開始時', '結束時', '比較'], rows.map((r) => [
@@ -158,20 +154,15 @@ export function renderObservation(container, obs, ctx = {}) {
       { text: r.text, num: true, className: r.change && r.change !== 'same' ? `change-${r.change}` : '' },
     ]), [1, 2, 3]));
     speedBlock.push(el('p', '「開始時」是觀察前最後一次檢測的結果。速度差很多，代表這段時間網路有變化（例如有人開始下載）。', 'muted'));
-    const keyRows = rows.filter((r) => ['download', 'latency'].includes(r.name));
-    speedHint = ctx.startSpeed
-      ? `和開始時比：${keyRows.map((r) => `${r.label}${r.text}`).join('、')}`
-      : `結束時：${keyRows.map((r) => `${r.label} ${r.after}`).join('、')}`;
   } else {
     const why = { skipped: '結束時跳過了測速。', error: '結束時的測速沒有完成。', too_short: '觀察太短，結束時沒有測速。' };
-    speedHint = why[obs.end_speed_status] ?? '結束時沒有測速。';
-    speedBlock.push(el('p', speedHint, 'muted'));
+    speedBlock.push(el('p', why[obs.end_speed_status] ?? '結束時沒有測速。', 'muted'));
   }
-  const speedFold = makeFold('observe-speed', '開始和結束的速度', speedHint, ...speedBlock);
+  const speedFold = makeFold('observe-speed', '開始和結束的速度', ...speedBlock);
   speedFold.querySelector('.fold-body').classList.add('compare-block');
 
   const folds = el('div', null, 'folds');
-  folds.append(makeFold('observe-events', '延遲飆高和斷線的時間', eventsHint, tiles, events), speedFold);
+  folds.append(makeFold('observe-events', '延遲飆高和斷線的時間', tiles, events), speedFold);
 
   container.replaceChildren(
     ...(context.textContent ? [context] : []), // 分享頁另外寫情況說明時，不需要這一行

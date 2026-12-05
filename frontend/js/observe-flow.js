@@ -10,7 +10,6 @@ import { taiwanHourMinuteText } from './chart.js';
 import { APP_VERSION, CONNECTION_TYPES, OBSERVE_CONFIG, OBSERVE_TARGETS, SYMPTOMS } from './config.js';
 import { diagnose, formatValue, gradeOf } from './diagnosis.js';
 import { el } from './diagnosis-view.js';
-import { setFoldHint } from './folds.js';
 import { addToHistory, updateHistory } from './history.js';
 import {
   OBSERVE_LABELS, OBSERVE_RULES, analyzeObservation, durationText, linkedShareId, observationEntry, observationPayload,
@@ -115,10 +114,6 @@ export function createObserveFlow(deps) {
   function renderList() {
     const items = getRound()?.observations ?? [];
     $('observations').hidden = !items.length;
-    if (items.length) {
-      const last = analyzeRecord(items[items.length - 1]);
-      setFoldHint($('observations'), `${items.length} 次・最近一次：${OBSERVE_LABELS[last.code]}`);
-    }
     $('observe-list').replaceChildren(...items.map((obs) => {
       const a = analyzeRecord(obs);
       const li = el('li', null, 'observe-item');

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { describeHistory, describeIspNow, describeRadar, describeSite, othersHint } from '../js/compare.js';
+import { describeHistory, describeIspNow, describeRadar, describeSite } from '../js/compare.js';
 import { diagnose } from '../js/diagnosis.js';
 import {
   HISTORY_KEY, HISTORY_MAX, addToHistory, changeOf, clearHistory, compareWithHistory, historyEntry, loadHistory, updateHistory,
@@ -42,7 +42,6 @@ test('Radar：表格、摘要、資料來源', () => {
     ['延遲', '4.3 ms', '17 ms', '贏過 96%'],
   ]);
   assert.match(r.source, /2026\/9\/4～2026\/12\/3 的 22,273 次測速/);
-  assert.equal(r.short, '和中華電信的測速比：下載贏過 24%、延遲贏過 96%');
 });
 
 test('Radar：拿不到、查不到電信、樣本太少', () => {
@@ -60,18 +59,6 @@ test('電信業者現在正常嗎', () => {
   assert.equal(describeIspNow({ status: 'unknown' }, '中華電信').tone, 'muted');
   assert.equal(describeIspNow({ status: 'unavailable' }), null);
   assert.equal(describeIspNow(null), null);
-  assert.equal(describeIspNow({ ...base, status: 'worse' }, '中華電信').short, '中華電信現在比平常慢');
-  assert.equal(describeIspNow({ ...base, status: 'normal' }, '中華電信').short, '中華電信現在正常');
-  assert.equal(describeIspNow({ status: 'unknown' }, '中華電信').short, null);
-});
-
-test('和別人比收起來時的重點（一行）', () => {
-  const now = describeIspNow({ latency_now: 16, latency_usual: 16, ratio: 1, status: 'normal' }, '中華電信');
-  const radar = describeRadar(RADAR_OK, '中華電信');
-  assert.equal(othersHint(now, radar, null), '中華電信現在正常；和中華電信的測速比：下載贏過 24%、延遲贏過 96%');
-  assert.equal(othersHint(null, radar, null), '和中華電信的測速比：下載贏過 24%、延遲贏過 96%');
-  assert.equal(othersHint(null, describeRadar(null), null), '目前沒有可以比較的資料');
-  assert.match(othersHint(null, describeRadar(null), { status: 'ok', title: '同電信、高雄市的 12 次檢測' }), /WhereLag 上同電信、高雄市的 12 次檢測/);
 });
 
 // ---------- 本站使用者 ----------
@@ -157,13 +144,6 @@ test('和你之前比：同連線方式、不同一輪、最近 5 次的中位�
   const one = describeHistory({ ...r, used: 1 }, 'wifi');
   assert.equal(one.text, '和你上一次用 Wi-Fi 的檢測比：');
   assert.equal(one.usualLabel, '上一次');
-
-  // 收起來時的重點：只列有變化的項目
-  assert.equal(d.short, '比你平常：下載速度比較慢（差 50%）、延遲比較高（差 200%）');
-  assert.equal(one.short, '比上一次：下載速度比較慢（差 50%）、延遲比較高（差 200%）');
-  const same = { ...r, rows: r.rows.map((x) => ({ ...x, change: 'same' })) };
-  assert.equal(describeHistory(same, 'wifi').short, '和你平常差不多');
-  assert.equal(describeHistory(null, 'wifi').short, '第一次用 Wi-Fi 檢測，還沒有可以比的紀錄');
 });
 
 test('變化太小算差不多', () => {

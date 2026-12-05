@@ -44,7 +44,7 @@
         <!-- 先寫重點：最後一次檢測的結論卡和建議（只有持續觀察時，是觀察的結果） -->
         <div id="share-diagnosis" class="diagnosis"></div>
 
-        <!-- 這一輪的持續觀察：標題列寫結論，點開看時間軸 -->
+        <!-- 這一輪的持續觀察：標題寫結論，點開看時間軸 -->
         <div id="share-observations" hidden>
           <h3>持續觀察</h3>
           <div class="folds" id="share-observe-list"></div>
@@ -53,12 +53,12 @@
         <h3 class="visually-hidden">詳細資料</h3>
         <div class="folds" id="share-folds">
           <details class="fold" data-fold="basis" id="share-basis-fold" hidden>
-            <summary><span class="fold-title">判斷依據</span><span class="fold-hint"></span></summary>
+            <summary><span class="fold-title">判斷依據</span></summary>
             <div class="fold-body" id="share-basis"></div>
           </details>
 
           <details class="fold" data-fold="comparison" id="share-comparison" hidden>
-            <summary><span class="fold-title">前後比較</span><span class="fold-hint"></span></summary>
+            <summary><span class="fold-title">前後比較</span></summary>
             <div class="fold-body">
               <p class="muted" id="share-comparison-note" hidden>這一輪可能有檢測沒有存到 WhereLag 伺服器，這裡的前後比較可能和當時看到的不同。</p>
               <div class="table-wrap">
@@ -68,7 +68,7 @@
           </details>
 
           <details class="fold" data-fold="round" id="share-round" hidden>
-            <summary><span class="fold-title">這一輪的檢測</span><span class="fold-hint"></span></summary>
+            <summary><span class="fold-title">這一輪的檢測</span></summary>
             <div class="fold-body">
               <div class="table-wrap">
                 <table class="numbers" id="share-round-table"></table>
@@ -77,7 +77,7 @@
           </details>
 
           <details class="fold" data-fold="details" id="share-details" hidden>
-            <summary><span class="fold-title">詳細數據</span><span class="fold-hint">電信業者和地區、速度、各網站的延遲、原始資料</span></summary>
+            <summary><span class="fold-title">詳細數據</span></summary>
             <div class="fold-body">
               <h4>連線資訊</h4>
               <div class="table-wrap">

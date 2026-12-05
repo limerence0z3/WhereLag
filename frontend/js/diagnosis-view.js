@@ -128,7 +128,3 @@ export function renderBasis(container, d) {
   );
 }
 
-// 判斷依據收起來時，標題列寫的重點
-export function basisHint(d) {
-  return `把握程度：${CONFIDENCE_LABELS[d.confidence]}・相關數字 ${d.items.length} 項`;
-}

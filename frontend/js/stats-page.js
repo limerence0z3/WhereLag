@@ -6,7 +6,7 @@ import { drawLineChart, taiwanTimeText } from './chart.js';
 import { describeIspNow } from './compare.js';
 import { formatValue } from './diagnosis.js';
 import { el, fillTable } from './diagnosis-view.js';
-import { rememberFolds, setFoldHint } from './folds.js';
+import { rememberFolds } from './folds.js';
 import { browserStorage, loadHistory } from './history.js';
 import {
   RADAR_HEADERS, SITE_ISP_HEADERS, chartTableRows, chartTooltip, defaultChartAsn, radarOverview, siteOverview,
@@ -100,23 +100,19 @@ function renderSite(site) {
   $('site-connections').textContent = view.connections ?? '';
 
   $('diag-note').textContent = view.diagnoses.note;
-  setFoldHint($('diag-fold'), view.diagnoses.hint);
   fillBars($('diag-bars'), view.diagnoses.bars);
 
   $('observe-stats').hidden = !view.observations;
   if (view.observations) {
     $('observe-stats-note').textContent = view.observations.note;
-    setFoldHint($('observe-stats'), view.observations.hint);
     fillBars($('observe-bars'), view.observations.bars);
   }
 
   $('site-isp-note').textContent = view.isps.note;
-  setFoldHint($('site-isp-fold'), view.isps.hint);
   fillTable($('site-isp-table'), SITE_ISP_HEADERS, view.isps.rows, [1, 2, 3, 4]);
   $('site-isp-table').hidden = !view.isps.rows.length;
 
   $('retest-note').textContent = view.retests.note;
-  setFoldHint($('retest-fold'), view.retests.hint);
   fillTable($('retest-table'), ['動作', '重測次數', '有改善', '改善比例'], view.retests.rows, [1, 2, 3]);
   $('retest-table').hidden = !view.retests.rows.length;
 }

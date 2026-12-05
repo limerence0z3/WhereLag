@@ -62,7 +62,7 @@ node --test tests/*.test.js
 | `js/observe-flow.js` | 持續觀察的流程：準備 → 觀察中 → 結束測速 → 結果、螢幕保持開啟、儲存 |
 | `js/observe-view.js` | 把觀察結果畫成畫面（結論卡、時間軸圖、事件表、前後測速） |
 | `js/diagnosis-view.js` | 把診斷畫成畫面（先寫重點：結論卡、建議；判斷依據另外畫）、填表格 |
-| `js/folds.js` | 收起來的區塊：標題列寫重點，點開或收起的狀態記在瀏覽器 |
+| `js/folds.js` | 收起來的區塊：只寫標題，點開或收起的狀態記在瀏覽器 |
 | `js/compare.js` | 「和別人比」「和你之前比」的文字（規則見 `docs/比較規則.md`） |
 | `js/history.js` | 瀏覽器裡的歷史紀錄（最多 100 筆）、和自己之前比 |
 | `js/history-page.js` | 「我的紀錄」頁 |

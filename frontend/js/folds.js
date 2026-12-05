@@ -1,8 +1,9 @@
-// 收起來的區塊（M7「先寫重點」）：<details class="fold">，標題列寫這一區的重點，點開才看完整內容。
+// 收起來的區塊（M7「先寫重點」）：<details class="fold">，標題列只寫標題，點開才看完整內容。
+// （2026-12-05 起標題下面不再寫一行灰字重點：要看說明的人自己點開）
 //
 // HTML 寫法：
 //   <details class="fold" data-fold="名稱">
-//     <summary><span class="fold-title">標題</span><span class="fold-hint">重點</span></summary>
+//     <summary><span class="fold-title">標題</span></summary>
 //     <div class="fold-body">完整內容</div>
 //   </details>
 //
@@ -48,23 +49,14 @@ export function rememberFolds(root = document) {
   root.querySelectorAll('details.fold[data-fold]').forEach(rememberFold);
 }
 
-// 更新標題列的重點文字（沒有重點就不顯示那一行）
-export function setFoldHint(details, hint) {
-  const node = details.querySelector(':scope > summary .fold-hint');
-  if (!node) return;
-  node.textContent = hint || '';
-  node.hidden = !hint;
-}
-
 // 用程式建立一個區塊（觀察結果頁、統計頁用）
-export function makeFold(name, title, hint, ...content) {
+export function makeFold(name, title, ...content) {
   const details = el('details', null, 'fold');
   details.dataset.fold = name;
   const summary = el('summary');
-  summary.append(el('span', title, 'fold-title'), el('span', null, 'fold-hint'));
+  summary.append(el('span', title, 'fold-title'));
   const body = el('div', null, 'fold-body');
   body.append(...content);
   details.append(summary, body);
-  setFoldHint(details, hint);
   return rememberFold(details);
 }

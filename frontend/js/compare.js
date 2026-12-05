@@ -1,6 +1,5 @@
 // 「和別人比」：把後端 /api/measurements/{share_id}/compare 的回應整理成畫面要顯示的文字和表格。
 // 比較規則見 docs/比較規則.md。這裡只產生文字，不碰畫面，方便寫單元測試。
-// short：區塊收起來時，標題列寫的一行重點（M7「先寫重點」）。
 
 import { formatValue } from './diagnosis.js';
 import { changeOf } from './history.js';
@@ -42,19 +41,11 @@ export function describeRadar(radar, ispName) {
     };
   });
   const parts = [];
-  const shortParts = [];
-  if (m.download?.better_than_pct != null) {
-    parts.push(`下載速度比約 ${m.download.better_than_pct}% 的測速結果快`);
-    shortParts.push(`下載贏過 ${m.download.better_than_pct}%`);
-  }
-  if (m.latency?.better_than_pct != null) {
-    parts.push(`延遲比約 ${m.latency.better_than_pct}% 的結果低`);
-    shortParts.push(`延遲贏過 ${m.latency.better_than_pct}%`);
-  }
+  if (m.download?.better_than_pct != null) parts.push(`下載速度比約 ${m.download.better_than_pct}% 的測速結果快`);
+  if (m.latency?.better_than_pct != null) parts.push(`延遲比約 ${m.latency.better_than_pct}% 的結果低`);
   return {
     status: 'ok',
     summary: parts.length ? `和${isp}的使用者比，你的${parts.join('，')}。` : null,
-    short: shortParts.length ? `和${isp}的測速比：${shortParts.join('、')}` : null,
     rows,
     source: `Cloudflare Radar：${isp}在 ${dateText(radar.period?.start)}～${dateText(radar.period?.end)} 的 ` +
       `${Number(radar.tests).toLocaleString('zh-TW')} 次測速（和 WhereLag 用同一套測速程式）`,
@@ -64,29 +55,21 @@ export function describeRadar(radar, ispName) {
 
 // ---------- 電信業者現在正常嗎（Cloudflare Radar 網路品質指數，每小時） ----------
 
-// 回傳 { tone: ok／warn／muted, text, short } 或 null（不顯示）
+// 回傳 { tone: ok／warn／muted, text } 或 null（不顯示）
 export function describeIspNow(now, ispName) {
   const isp = ispLabel(ispName);
   if (!now || now.status === 'unavailable' || now.status === 'no_isp') return null;
   if (now.status === 'unknown') {
-    return { tone: 'muted', text: `Cloudflare Radar 目前沒有${isp}這個時段的資料，沒辦法判斷電信業者現在是否正常。`, short: null };
+    return { tone: 'muted', text: `Cloudflare Radar 目前沒有${isp}這個時段的資料，沒辦法判斷電信業者現在是否正常。` };
   }
   const values = `延遲約 ${formatValue('latency', now.latency_now)}，平常這個時段約 ${formatValue('latency', now.latency_usual)}`;
   if (now.status === 'worse') {
-    return { tone: 'warn', text: `${isp}整體現在比平常慢（${values}）。問題可能出在電信業者，不一定是你家的網路。`, short: `${isp}現在比平常慢` };
+    return { tone: 'warn', text: `${isp}整體現在比平常慢（${values}）。問題可能出在電信業者，不一定是你家的網路。` };
   }
   if (now.status === 'better') {
-    return { tone: 'ok', text: `${isp}整體現在比平常順（${values}），電信業者這一段看起來沒有問題。`, short: `${isp}現在正常` };
+    return { tone: 'ok', text: `${isp}整體現在比平常順（${values}），電信業者這一段看起來沒有問題。` };
   }
-  return { tone: 'ok', text: `${isp}整體現在和平常這個時段差不多（${values}），電信業者這一段看起來沒有問題。`, short: `${isp}現在正常` };
-}
-
-// 「和別人比」收起來時的重點：電信業者現在正常嗎＋和同電信的測速比
-export function othersHint(now, radar, site) {
-  const parts = [now?.short, radar?.short].filter(Boolean);
-  if (parts.length) return parts.join('；');
-  if (site?.status === 'ok') return `和 WhereLag 上${site.title}比`;
-  return '目前沒有可以比較的資料';
+  return { tone: 'ok', text: `${isp}整體現在和平常這個時段差不多（${values}），電信業者這一段看起來沒有問題。` };
 }
 
 // ---------- 和 WhereLag 的使用者比 ----------
@@ -137,23 +120,18 @@ export function describeSite(site, ispName) {
 
 const CONNECTION_WORDS = { wifi: 'Wi-Fi', wired: '網路線', mobile: '行動網路' };
 
-// result 是 history.js 的 compareWithHistory 結果；回傳 { text, short, usualLabel, rows } 或 { text, short }（沒有可以比的）
+// result 是 history.js 的 compareWithHistory 結果；回傳 { text, usualLabel, rows } 或 { text }（沒有可以比的）
 export function describeHistory(result, connection) {
   const word = CONNECTION_WORDS[connection] ?? connection;
   const conn = /^[A-Za-z]/.test(word) ? ` ${word} ` : word; // 中英文之間空一格：「用 Wi-Fi 檢測」
   if (!result) {
-    return { text: `這是你在這個瀏覽器第一次用${conn}檢測，之後再測就能和這次比較。`, short: `第一次用${conn}檢測，還沒有可以比的紀錄` };
+    return { text: `這是你在這個瀏覽器第一次用${conn}檢測，之後再測就能和這次比較。` };
   }
   const rows = result.rows.map((r) => ({
     name: r.name, label: METRIC_LABELS[r.name],
     usual: formatValue(r.name, r.usual), now: formatValue(r.name, r.now),
     change: r.change, text: changeText(r.name, r.change, r.pct),
   }));
-  const usual = result.used === 1 ? '上一次' : '你平常';
-  const changed = rows.filter((r) => r.change && r.change !== 'same');
-  const short = changed.length
-    ? `比${usual}：${changed.map((r) => `${r.label}${r.text}`).join('、')}`
-    : `和${usual}差不多`;
-  if (result.used === 1) return { text: `和你上一次用${conn}的檢測比：`, short, usualLabel: '上一次', rows };
-  return { text: `和你之前用${conn}的 ${result.used} 次檢測（中位數）比：`, short, usualLabel: '你平常', rows };
+  if (result.used === 1) return { text: `和你上一次用${conn}的檢測比：`, usualLabel: '上一次', rows };
+  return { text: `和你之前用${conn}的 ${result.used} 次檢測（中位數）比：`, usualLabel: '你平常', rows };
 }
