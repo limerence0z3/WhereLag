@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>實驗：連續檢測</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 12px 0; }
+    .row label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+    .row input, .row select { font: inherit; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 0; background: var(--bg); }
+    table { font-size: 0.85rem; }
+    td.ok { color: var(--ok); }
+    td.no { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <!-- 開發用（M9 實驗）：同一個情境連續檢測 N 次，記下每次的數字和診斷，算診斷準確率。
+       量測方式和首頁一樣（js/main.js 的 runCheck：先量各網站延遲，再用 Cloudflare 測速），診斷用同一個 diagnose()。
+       「時好時壞」情境改用持續觀察（js/observer.js，和首頁同一套），觀察 60 秒，第 20～40 秒由這個頁面自己大量下載和上傳製造干擾，
+       干擾的時間是已知的，可以直接對照觀察結果有沒有在那段時間標出延遲飆高。
+       結果只存在這個瀏覽器的 localStorage（wherelag-experiment-v1），不送到 WhereLag 伺服器，不會影響公開統計。 -->
+  <header class="site-header">
+    <h1>實驗</h1>
+    <p class="tagline">開發用頁面：同一個情境連續檢測</p>
+  </header>
+  <main>
+    <div class="row">
+      <label>情境
+        <select id="scenario"></select>
+      </label>
+      <label>次數 <input id="count" type="number" min="1" max="30" value="10"></label>
+      <label>間隔（秒） <input id="gap" type="number" min="0" max="120" value="5"></label>
+      <label>方案速度（Mbps） <input id="plan" type="number" min="0" value="100"></label>
+      <label>地點 <input id="place" value="家裡"></label>
+    </div>
+    <p class="muted" id="scenario-note"></p>
+    <div class="row">
+      <button class="button primary" id="start" type="button">開始</button>
+      <button class="button" id="stop" type="button" disabled>停止</button>
+    </div>
+    <p id="status" class="muted">還沒開始。</p>
+    <h2>結果</h2>
+    <p id="summary"></p>
+    <div class="table-wrap"><table id="table"></table></div>
+  </main>
+
+  <script type="module">
+    import { SITE_TARGETS, APP_VERSION, SPEEDTEST_LIB_VERSION } from '../js/config.js';
+    import { measureSites } from '../js/sites.js';
+    import { runSpeedTest } from '../js/speed.js';
+    import { diagnose, DIAGNOSIS_LABELS } from '../js/diagnosis.js';
+    import { OBSERVE_CONFIG, OBSERVE_TARGETS } from '../js/config.js';
+    import { startObserver } from '../js/observer.js';
+    import { analyzeObservation, OBSERVE_LABELS } from '../js/observe.js';
+
+    const KEY = 'wherelag-experiment-v1';
+    const $ = (id) => document.getElementById(id);
+
+    // 實驗情境（需求規格書第 8 節）。correct：算「判斷正確」的診斷代碼，實驗前先定好，不看結果再改。
+    // lenient：寬鬆標準多算進來的代碼（方向對但沒講到真正原因），報告裡兩種準確率都列。
+    const SCENARIOS = {
+      normal: { label: '正常（筆電在路由器旁邊）', symptom: 'slow_web', connection: 'wifi',
+        correct: ['looks_fine', 'mostly_fine'], lenient: [] },
+      wifi_weak: { label: 'Wi-Fi 訊號差（隔牆、最遠的房間）', symptom: 'slow_web', connection: 'wifi',
+        correct: ['wifi_unstable', 'below_plan_wifi'], lenient: [] },
+      saturated: { label: '頻寬被占滿（手機同時大量下載）', symptom: 'video_buffering', connection: 'wifi',
+        correct: ['bufferbloat'], lenient: ['below_plan_wifi'] },
+      latency_loss: { label: '延遲高、掉封包（Network Link Conditioner）', symptom: 'game_lag', connection: 'wifi',
+        correct: ['wifi_unstable', 'line_quality'], lenient: ['overall_slow'] },
+      site_slow: { label: '單一網站慢（故意變慢的測試網址）', symptom: 'site_down', connection: 'wifi',
+        customUrl: 'https://wherelag-api.onrender.com/api/test/slow', correct: ['site_slow'], lenient: [] },
+      wired: { label: '有線對照（接網路線）', symptom: 'slow_web', connection: 'wired',
+        correct: ['looks_fine', 'mostly_fine'], lenient: [] },
+      // 持續觀察：correct 是觀察結論；另外要「至少一次飆高或斷線落在干擾時段」才算抓到
+      intermittent: { label: '時好時壞（觀察 60 秒，第 20～40 秒自己製造干擾）', mode: 'observe', connection: 'wifi',
+        durationS: 60, interfere: [20, 40], correct: ['obs_unstable', 'obs_one_spike', 'obs_drops'], lenient: [] },
+      observe_quiet: { label: '觀察對照（觀察 60 秒，不製造干擾）', mode: 'observe', connection: 'wifi',
+        durationS: 60, interfere: null, correct: ['obs_stable'], lenient: ['obs_one_spike'] },
+    };
+
+    for (const [id, sc] of Object.entries(SCENARIOS)) {
+      const o = document.createElement('option');
+      o.value = id;
+      o.textContent = sc.label;
+      $('scenario').append(o);
+    }
+    const showNote = () => {
+      const sc = SCENARIOS[$('scenario').value];
+      $('scenario-note').textContent = sc.mode === 'observe'
+        ? `持續觀察 ${sc.durationS} 秒・${sc.interfere ? `第 ${sc.interfere[0]}～${sc.interfere[1]} 秒製造干擾` : '不製造干擾'}・算正確：${sc.correct.join('、')}`
+        : `症狀 ${sc.symptom}・連線 ${sc.connection}${sc.customUrl ? `・自訂網址 ${sc.customUrl}` : ''}・算正確：${sc.correct.join('、')}`;
+    };
+    $('scenario').addEventListener('change', showNote);
+    showNote();
+
+    const round1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+    const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+    const save = (rows) => localStorage.setItem(KEY, JSON.stringify(rows));
+
+    // 和 main.js 的 runCheck 一樣的量測順序和欄位（不顯示進度、不存到伺服器）
+    async function measureOnce(sc, plan, signal) {
+      const startedAt = new Date();
+      const t0 = performance.now();
+      const sites = await measureSites(SITE_TARGETS, sc.customUrl ?? null, () => {});
+      const speed = await runSpeedTest({ signal });
+      const { scores, bytes_down, bytes_up, elapsed_s: speedElapsed, errors, ...speedNumbers } = speed;
+      return {
+        schema_version: 1, app_version: APP_VERSION, created_at: startedAt.toISOString(),
+        symptom: sc.symptom, connection_type: sc.connection, custom_url: sc.customUrl ?? null,
+        plan_mbps: sc.connection === 'mobile' ? null : plan,
+        speed: speedNumbers, cloudflare_scores: scores, sites,
+        meta: { elapsed_s: Math.round((performance.now() - t0) / 100) / 10, speed_elapsed_s: speedElapsed,
+          bytes_down, bytes_up, speedtest_lib_version: SPEEDTEST_LIB_VERSION, speedtest_errors: errors },
+      };
+    }
+
+    // 一筆實驗紀錄：只留算準確率和寫報告要用的數字（不含 IP，量測本來就沒有 IP）
+    function record(scenarioId, place, run, m, d) {
+      const sc = SCENARIOS[scenarioId];
+      const site = (id) => m.sites.find((x) => x.id === id)?.warm_median_ms ?? null;
+      return {
+        scenario: scenarioId, place, run, created_at: m.created_at,
+        symptom: sc.symptom, connection: sc.connection, plan_mbps: m.plan_mbps,
+        code: d.code, confidence: d.confidence, score: d.score,
+        correct: sc.correct.includes(d.code), lenient: sc.correct.includes(d.code) || sc.lenient.includes(d.code),
+        download_mbps: m.speed.download_mbps, upload_mbps: m.speed.upload_mbps,
+        latency_ms: m.speed.latency_idle_ms, jitter_ms: m.speed.jitter_idle_ms,
+        loaded_down_ms: m.speed.latency_loaded_down_ms, loaded_up_ms: m.speed.latency_loaded_up_ms,
+        bloat_ms: round1(d.metrics.bloat), sites_median_ms: round1(d.metrics.sites.warmMedian),
+        sites_failed: d.metrics.sites.failed.map((x) => x.id).join(' '),
+        custom_ms: site('custom'), google_ms: site('google'), ptt_ms: site('ptt'),
+        bytes_down: m.meta.bytes_down, bytes_up: m.meta.bytes_up, elapsed_s: m.meta.elapsed_s,
+        speedtest_errors: m.meta.speedtest_errors.length,
+      };
+    }
+
+    // 干擾：同時開 4 條下載、2 條上傳到 Cloudflare 測速伺服器，把網路塞滿，到 signal 取消為止
+    async function interfere(signal) {
+      const down = async () => {
+        while (!signal.aborted) {
+          try {
+            const r = await fetch('https://speed.cloudflare.com/__down?bytes=200000000', { cache: 'no-store', signal });
+            const reader = r.body.getReader();
+            while (!(await reader.read()).done) { /* 丟掉資料 */ }
+          } catch { /* 取消或失敗就結束這一輪 */ }
+        }
+      };
+      const chunk = new Uint8Array(20_000_000);
+      const up = async () => {
+        while (!signal.aborted) {
+          try {
+            await fetch('https://speed.cloudflare.com/__up', { method: 'POST', body: chunk, cache: 'no-store', signal });
+          } catch { /* 同上 */ }
+        }
+      };
+      await Promise.all([down(), down(), down(), down(), up(), up()]);
+    }
+
+    async function observeOnce(sc, signal) {
+      const obs = startObserver({ durationS: sc.durationS, targets: OBSERVE_TARGETS,
+        intervalMs: OBSERVE_CONFIG.intervalMs, timeoutMs: OBSERVE_CONFIG.timeoutMs });
+      signal.addEventListener('abort', () => obs.cancel(), { once: true });
+      let noise = null;
+      const timers = [];
+      if (sc.interfere) {
+        const ctrl = new AbortController();
+        // 從觀察真正開始（worker 回報 started）算起；這裡用啟動後的時間近似，誤差在 1 秒內，紀錄裡也存實際的開始和結束時間
+        const t0 = performance.now();
+        timers.push(setTimeout(() => { noise = { start_s: (performance.now() - t0) / 1000, done: interfere(ctrl.signal) }; }, sc.interfere[0] * 1000));
+        timers.push(setTimeout(() => { ctrl.abort(); if (noise) noise.end_s = (performance.now() - t0) / 1000; }, sc.interfere[1] * 1000));
+        signal.addEventListener('abort', () => ctrl.abort(), { once: true });
+      }
+      const state = await obs.done;
+      timers.forEach(clearTimeout);
+      const a = analyzeObservation({ samples: state.samples, marks: [], elapsed: state.elapsed });
+      return { state, a, noise };
+    }
+
+    function observeRecord(scenarioId, place, run, { state, a, noise }) {
+      const sc = SCENARIOS[scenarioId];
+      const [from, to] = sc.interfere ?? [null, null];
+      // 抓到：有一次飆高或斷線和干擾時段重疊（結束後多給 3 秒，讓路由器排隊的封包消化完）
+      const inWindow = (e) => from != null && e.start <= to + 3 && e.end >= from;
+      const hits = a.events.filter(inWindow);
+      const outside = a.events.filter((e) => !inWindow(e));
+      const detected = sc.interfere ? hits.length > 0 : true;
+      return {
+        scenario: scenarioId, place, run, created_at: new Date(state.startedAt).toISOString(), mode: 'observe',
+        connection: sc.connection, code: a.code, correct: detected && sc.correct.includes(a.code),
+        lenient: detected && (sc.correct.includes(a.code) || sc.lenient.includes(a.code)),
+        detected, false_events: outside.length,
+        interfere_from_s: from, interfere_to_s: to,
+        noise_start_s: noise ? round1(noise.start_s) : null, noise_end_s: noise ? round1(noise.end_s) : null,
+        baseline_ms: a.baseline, p95_ms: a.p95, spike_count: a.spike_count, spike_seconds: a.spike_seconds,
+        drop_count: a.drop_count, measured_s: a.measured, missing_s: a.missing,
+        events: a.events.map((e) => `${e.type}@${e.start}-${e.end}${e.peak_ms != null ? `/${Math.round(e.peak_ms)}ms` : ''}`).join(' '),
+        seconds_ms: a.seconds.map((x) => (x.ms == null ? null : Math.round(x.ms))),
+      };
+    }
+
+    const COLS = [
+      ['scenario', '情境'], ['run', '#'], ['code', '診斷'], ['score', '分數'], ['download_mbps', '下載'],
+      ['upload_mbps', '上傳'], ['latency_ms', '延遲'], ['jitter_ms', '抖動'], ['bloat_ms', '塞車'],
+      ['sites_median_ms', '網站中位數'], ['custom_ms', '自訂網址'],
+    ];
+    function render() {
+      const rows = load();
+      const t = $('table');
+      t.replaceChildren();
+      const head = t.createTHead().insertRow();
+      for (const [, label] of COLS) head.append(Object.assign(document.createElement('th'), { textContent: label }));
+      const body = t.createTBody();
+      for (const r of rows) {
+        const tr = body.insertRow();
+        for (const [key] of COLS) {
+          const td = tr.insertCell();
+          td.textContent = key === 'code' ? `${DIAGNOSIS_LABELS[r.code] ?? OBSERVE_LABELS[r.code] ?? r.code}`
+            : key === 'download_mbps' && r.mode === 'observe' ? (r.events || '沒有飆高') : (r[key] ?? '—');
+          if (key === 'code') td.className = r.correct ? 'ok' : 'no';
+        }
+      }
+      const by = {};
+      for (const r of rows) (by[r.scenario] ??= []).push(r);
+      $('summary').textContent = Object.entries(by).map(([id, list]) =>
+        `${id}：${list.filter((r) => r.correct).length}/${list.length} 正確`).join('；') || '還沒有資料。';
+    }
+    render();
+
+    let controller = null;
+    const sleep = (ms, signal) => new Promise((resolve) => {
+      const t = setTimeout(resolve, ms);
+      signal.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true });
+    });
+
+    $('start').addEventListener('click', async () => {
+      const scenarioId = $('scenario').value;
+      const sc = SCENARIOS[scenarioId];
+      const count = Number($('count').value) || 10;
+      const gap = Number($('gap').value) || 0;
+      const plan = Number($('plan').value) || null;
+      const place = $('place').value.trim();
+      controller = new AbortController();
+      const { signal } = controller;
+      $('start').disabled = true;
+      $('stop').disabled = false;
+      window.__experiment = { running: true, scenario: scenarioId, done: 0, count };
+      const already = load().filter((r) => r.scenario === scenarioId && r.place === place).length;
+      for (let i = 0; i < count && !signal.aborted; i++) {
+        $('status').textContent = `${sc.label}：第 ${i + 1}/${count} 次檢測中…`;
+        try {
+          if (sc.mode === 'observe') {
+            const result = await observeOnce(sc, signal);
+            if (signal.aborted) break;
+            save([...load(), observeRecord(scenarioId, place, already + i + 1, result)]);
+          } else {
+            const m = await measureOnce(sc, plan, signal);
+            if (signal.aborted) break;
+            const d = diagnose(m);
+            save([...load(), record(scenarioId, place, already + i + 1, m, d)]);
+          }
+          window.__experiment.done = i + 1;
+          render();
+        } catch (err) {
+          if (err.name === 'AbortError') break;
+          $('status').textContent = `第 ${i + 1} 次失敗：${err.message}`;
+          window.__experiment.error = String(err);
+        }
+        if (i < count - 1) await sleep(gap * 1000, signal);
+      }
+      $('status').textContent = signal.aborted ? '已停止。' : `${sc.label}：${count} 次完成。`;
+      window.__experiment.running = false;
+      $('start').disabled = false;
+      $('stop').disabled = true;
+    });
+    $('stop').addEventListener('click', () => controller?.abort());
+  </script>
+</body>
+</html>

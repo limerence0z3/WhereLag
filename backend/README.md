@@ -44,6 +44,7 @@ cp .env.example .env   # 再把 Cloudflare API token 貼進 .env（可以不填�
 | GET | `/api/measurements/{share_id}/compare` | 和別人比：同電信的 Radar 測速分布（`radar`）、電信業者現在是否正常（`isp_now`）、本站同電信使用者（`site`） |
 | GET | `/api/share/{share_id}` | 分享頁（M7）：任何一次檢測或持續觀察的分享代碼都回傳整輪 `{ schema_version, truncated, tests, observations }`，只有可以公開的欄位（見 `app/share.py`）；一輪最多回傳第一次檢測和最近 19 次重測、最近 10 次持續觀察，超過時 `truncated: true`；超過 90 天回 404；瀏覽器快取 1 分鐘 |
 | GET | `/api/stats` | 公開統計頁：台灣主要電信（`radar`）與本站使用者（`site`，含持續觀察的結論分布 `site.observations`）；瀏覽器可快取 5 分鐘 |
+| GET | `/api/test/slow` | 實驗用：等 0.8 秒才回 204，用來重現「只有某個網站很慢」（M9） |
 
 `POST /api/measurements` 回應範例：
 

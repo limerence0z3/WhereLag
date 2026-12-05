@@ -28,6 +28,18 @@ def test_health(client):
     assert body["ipdb"] == {"loaded": True, "version": "test"}
 
 
+def test_slow_test_url(client, monkeypatch):
+    import time
+
+    from app import main
+    monkeypatch.setattr(main, "SLOW_TEST_MS", 100)
+    t0 = time.perf_counter()
+    r = client.get("/api/test/slow")
+    assert r.status_code == 204
+    assert r.headers["cache-control"] == "no-store"
+    assert time.perf_counter() - t0 >= 0.09
+
+
 def test_save_measurement(client, sample):
     r = client.post("/api/measurements", json=sample, headers={"User-Agent": CHROME_ANDROID})
     assert r.status_code == 201

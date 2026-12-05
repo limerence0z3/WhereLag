@@ -7,6 +7,7 @@ API：
 - GET  /api/measurements/{share_id}/compare 和同電信的使用者比（Cloudflare Radar、本站使用者）
 - GET  /api/share/{share_id}               分享頁（M7）：整輪的檢測、重測、持續觀察（只有可以公開的欄位）
 - GET  /api/stats                          公開統計頁的資料
+- GET  /api/test/slow                      實驗用：故意等一下才回應的網址（M9「單一網站慢」情境）
 
 啟動（在 backend 資料夾）：
     .venv/bin/uvicorn app.main:create_app --factory --port 8000 --no-access-log
@@ -14,6 +15,7 @@ uvicorn 的存取紀錄會印出使用者 IP，而我們承諾不保存 IP：除
 部署時忘了加這個參數也不會寫下 IP。
 """
 
+import asyncio
 import hashlib
 import ipaddress
 import json
@@ -29,7 +31,7 @@ from datetime import datetime, timedelta, timezone
 import certifi
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Path, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy import select, text
 
 from . import __version__, radar, share, stats, useragent
@@ -165,6 +167,10 @@ class BodySizeLimit:
 
 # ---------- 建立 App ----------
 
+# 實驗用測試網址等多久才回應（毫秒）。其他網站的延遲通常 20～50 ms，800 ms 明顯是「這個網站特別慢」
+SLOW_TEST_MS = 800
+
+
 def create_app(settings: Settings | None = None, ip_lookup: IpLookup | None = None,
                radar_fetch=None, clock=None) -> FastAPI:
     """建立 FastAPI App。
@@ -222,6 +228,13 @@ def create_app(settings: Settings | None = None, ip_lookup: IpLookup | None = No
                 "radar": {"configured": request.app.state.radar.configured},  # 只說有沒有設定，不顯示 token
             },
         )
+
+    @app.get("/api/test/slow", status_code=204)
+    async def slow_test():
+        """實驗用（M9「單一網站慢」）：故意等 SLOW_TEST_MS 才回應，在首頁的「自訂網址」填這個網址，
+        就能重現「只有某個網站很慢、其他網站都正常」。不讀資料庫、不看 IP；用 asyncio 等待，不佔住其他請求。"""
+        await asyncio.sleep(SLOW_TEST_MS / 1000)
+        return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
     def check_and_lookup(request: Request, limit_message: str) -> IpInfo:
         """限制次數，並用 IP 查電信業者、縣市。IP 只在這裡用，不會存進資料庫，也不會傳出去。"""
