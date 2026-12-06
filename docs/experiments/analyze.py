@@ -128,10 +128,10 @@ def fig_accuracy(groups):
     names = [SHORT[k] for k in keys]
     strict = [sum(r["correct"] for r in groups[k]) / len(groups[k]) * 100 for k in keys]
     lenient = [sum(r["lenient"] for r in groups[k]) / len(groups[k]) * 100 for k in keys]
-    fig, ax = plt.subplots(figsize=(3.4, 0.3 * len(keys) + 0.9))
+    fig, ax = plt.subplots(figsize=(3.4, 0.24 * len(keys) + 0.8))
     y = list(range(len(keys)))[::-1]
-    ax.barh(y, lenient, height=0.55, color="#d6d6d6", label="寬鬆標準")
-    ax.barh(y, strict, height=0.55, color=INK, label="正確")
+    ax.barh(y, lenient, height=0.6, color="#d6d6d6", label="寬鬆標準")
+    ax.barh(y, strict, height=0.6, color=INK, label="正確")
     for yi, s, l, k in zip(y, strict, lenient, keys):
         n = len(groups[k])
         ok, ok_l = round(s / 100 * n), round(l / 100 * n)
@@ -149,22 +149,25 @@ def fig_accuracy(groups):
 
 
 def fig_speed(groups):
+    # 上下兩張（下載速度、閒置延遲），一欄寬（雙欄報告的一欄約 3.4 吋）
     tests = {k: v for k, v in groups.items() if v[0].get("mode") != "observe"}
     keys = list(tests)
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 0.32 * len(keys) + 0.9), sharey=True)
+    fig, axes = plt.subplots(2, 1, figsize=(3.4, 0.36 * len(keys) + 1.0))
     y = list(range(len(keys)))[::-1]
     for ax, key, label in [(axes[0], "download_mbps", "下載速度（Mbps）"), (axes[1], "latency_ms", "閒置延遲（ms）")]:
         for yi, k in zip(y, keys):
             vals = [r[key] for r in tests[k] if r.get(key) is not None]
-            ax.scatter(vals, [yi] * len(vals), s=10, color=INK, alpha=0.55, linewidths=0)
+            ax.scatter(vals, [yi] * len(vals), s=9, color=INK, alpha=0.5, linewidths=0)
             if vals:
-                ax.plot([st.median(vals)] * 2, [yi - 0.3, yi + 0.3], color=INK, linewidth=2)
+                ax.plot([st.median(vals)] * 2, [yi - 0.32, yi + 0.32], color=INK, linewidth=1.8)
         ax.set_xlabel(label)
+        ax.set_yticks(y, [SHORT[k] for k in keys])
         ax.grid(axis="y", visible=False)
-    axes[0].set_yticks(y, [SHORT[k] for k in keys])
     axes[0].axvline(100, color=MUTED, linewidth=0.8, linestyle="--")
-    axes[0].text(100, y[0] + 0.55, "方案 100", fontsize=7, color=MUTED, ha="center")
-    fig.tight_layout()
+    axes[0].text(98, y[-1] - 0.1, "方案 100", fontsize=6.5, color=MUTED, ha="right", va="center")
+    axes[0].set_xlim(0, 105)
+    axes[1].set_xlim(left=0)
+    fig.tight_layout(h_pad=0.8)
     fig.savefig(HERE / "fig-speed.png")
     plt.close(fig)
 
