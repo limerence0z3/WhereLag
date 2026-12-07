@@ -19,7 +19,7 @@ SiteStatus = Literal["ok", "timeout", "error", "maybe_blocked"]
 # 要和前端 frontend/js/diagnosis.js 的 DIAGNOSIS_CODES 一致（tests/test_api.py 會檢查）
 DiagnosisCode = Literal[
     "incomplete", "site_unreachable", "site_slow", "bufferbloat", "wifi_unstable", "mobile_signal",
-    "line_quality", "below_plan_wired", "below_plan_wifi", "overall_slow", "site_ok_now", "mostly_fine", "looks_fine",
+    "line_quality", "route_slow", "below_plan_wired", "below_plan_wifi", "overall_slow", "site_ok_now", "mostly_fine", "looks_fine",
 ]
 # 要和前端 frontend/js/retest.js 的 RETEST_ACTIONS 一致（tests/test_api.py 會檢查）
 RetestAction = Literal[

@@ -54,9 +54,20 @@ export function withSiteStatus(m, id, status) {
 export const SCENARIOS = [
   { title: '看起來正常（遊戲）', m: makeMeasurement({ symptom: 'game_lag' }) },
   { title: '大致正常（影片，速度普通）', m: makeMeasurement({ symptom: 'video_buffering', speed: { download_mbps: 12 } }) },
-  { title: '網路塞車（遊戲）', m: makeMeasurement({ symptom: 'game_lag', speed: { latency_loaded_down_ms: 240 } }) },
+  { title: '網路塞車（遊戲，網路線）', m: makeMeasurement({ symptom: 'game_lag', connection_type: 'wired', speed: { latency_loaded_down_ms: 240 } }) },
+  { title: '網路正在被使用（閒置延遲就偏高）', m: makeMeasurement({ symptom: 'video_buffering', speed: { latency_idle_ms: 42, jitter_idle_ms: 16, latency_loaded_down_ms: 60, latency_loaded_up_ms: 75 } }) },
+  { title: 'Wi-Fi 訊號弱（一傳資料延遲就暴增）', m: makeMeasurement({ speed: { latency_idle_ms: 14, jitter_idle_ms: 5, latency_loaded_down_ms: 45, latency_loaded_up_ms: 320 } }) },
   { title: 'Wi-Fi 訊號差（視訊）', m: makeMeasurement({ symptom: 'call_choppy', speed: { latency_idle_ms: 65, jitter_idle_ms: 42, latency_loaded_down_ms: 90 } }) },
   { title: '行動網路訊號差', m: makeMeasurement({ symptom: 'game_lag', connection_type: 'mobile', speed: { latency_idle_ms: 80, jitter_idle_ms: 35, latency_loaded_down_ms: 110 } }) },
+  { title: '往部分網站的路徑慢（行動網路）', m: makeMeasurement({
+    symptom: 'slow_web', connection_type: 'mobile',
+    speed: { latency_idle_ms: 310, jitter_idle_ms: 8, latency_loaded_down_ms: 330, latency_loaded_up_ms: 340 },
+    sites: [
+      site('google', 'Google', 311, 900), site('youtube', 'YouTube', 305, 900), site('cloudflare', 'Cloudflare', 300, 900),
+      site('facebook', 'Facebook', 38, 150), site('instagram', 'Instagram', 35, 140), site('shopee', '蝦皮', 60, 200),
+      site('ptt', 'PTT', 75, 220, 'ok', 'origin'),
+    ],
+  }) },
   { title: '網路線延遲高', m: makeMeasurement({ symptom: 'game_lag', connection_type: 'wired', speed: { latency_idle_ms: 70, latency_loaded_down_ms: 90 } }) },
   { title: '網路線速度不到方案一半', m: makeMeasurement({ symptom: 'slow_download', connection_type: 'wired', plan_mbps: 300, speed: { download_mbps: 90 } }) },
   { title: 'Wi-Fi 速度不到方案一半', m: makeMeasurement({ symptom: 'slow_download', plan_mbps: 500, speed: { download_mbps: 120 } }) },
@@ -73,8 +84,8 @@ const asWired = (m) => ({ ...m, connection_type: 'wired' });
 const asMobile = (m) => ({ ...m, connection_type: 'mobile', plan_mbps: null });
 const wifiBad = makeMeasurement({ symptom: 'game_lag', speed: { latency_idle_ms: 65, jitter_idle_ms: 42, latency_loaded_down_ms: 90 } });
 const wifiGood = makeMeasurement({ symptom: 'game_lag', speed: { latency_idle_ms: 12, jitter_idle_ms: 5, latency_loaded_down_ms: 30 } });
-const bloated = makeMeasurement({ symptom: 'game_lag', speed: { latency_loaded_down_ms: 240 } });
-const unbloated = makeMeasurement({ symptom: 'game_lag', speed: { latency_loaded_down_ms: 25 } });
+const bloated = asWired(makeMeasurement({ symptom: 'game_lag', speed: { latency_loaded_down_ms: 240 } }));
+const unbloated = asWired(makeMeasurement({ symptom: 'game_lag', speed: { latency_loaded_down_ms: 25 } }));
 const slowVideo = makeMeasurement({ symptom: 'video_buffering', speed: { download_mbps: 2 } });
 const siteDown = withCustomSite(makeMeasurement({ symptom: 'site_down' }), 'error');
 

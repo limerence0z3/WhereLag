@@ -136,10 +136,10 @@ test('2. 輸入的網站比其他網站慢很多 → 網站比較慢', () => {
 });
 
 test('3. 網路塞車超過 60 ms → 家裡網路被塞滿；超過 200 ms 把握程度高', () => {
-  const medium = diagnose(makeMeasurement({ symptom: 'game_lag', speed: { latency_loaded_down_ms: 70 } }));
+  const medium = diagnose(makeMeasurement({ symptom: 'game_lag', connection_type: 'wired', speed: { latency_loaded_down_ms: 70 } }));
   assert.equal(medium.code, 'bufferbloat');
   assert.equal(medium.confidence, 'medium');
-  const high = diagnose(makeMeasurement({ symptom: 'game_lag', speed: { latency_loaded_up_ms: 300 } }));
+  const high = diagnose(makeMeasurement({ symptom: 'game_lag', connection_type: 'wired', speed: { latency_loaded_up_ms: 300 } }));
   assert.equal(high.confidence, 'high');
   assert.equal(high.path.find((p) => p.id === 'home').state, 'bad');
 });
@@ -268,4 +268,71 @@ test('不會修改傳進來的資料', () => {
   diagnose(m);
   diagnose(m);
   assert.deepEqual(m, copy);
+});
+
+// ---------- 第 2 版規則（M11） ----------
+
+test('3. 用 Wi-Fi、閒置延遲正常，一傳資料延遲就暴增 → 先懷疑 Wi-Fi 訊號（中）', () => {
+  const d = diagnose(makeMeasurement({ speed: { latency_idle_ms: 14, jitter_idle_ms: 5, latency_loaded_down_ms: 45, latency_loaded_up_ms: 320 } }));
+  assert.equal(d.code, 'wifi_unstable');
+  assert.equal(d.variant, 'wifi_queue');
+  assert.equal(d.confidence, 'medium');
+  assert.equal(d.path.find((p) => p.id === 'device').state, 'bad');
+  assert.match(d.reasons[0], /閒置時延遲只有 14 ms/);
+  // 網路線、行動網路沒有 Wi-Fi，照舊判網路塞車
+  const wired = diagnose(makeMeasurement({ connection_type: 'wired', speed: { latency_idle_ms: 14, latency_loaded_up_ms: 320 } }));
+  assert.equal(wired.code, 'bufferbloat');
+  assert.equal(wired.variant, null);
+});
+
+test('3. 閒置延遲已經超過 30 ms 時，Wi-Fi 忙碌延遲暴增仍判網路塞車', () => {
+  const m = makeMeasurement({ speed: { latency_idle_ms: 40, jitter_idle_ms: 18, latency_loaded_down_ms: 60, latency_loaded_up_ms: 134 } });
+  assert.equal(codeOf(m), 'bufferbloat');
+  // 剛好 30 ms 還算正常
+  const edge = makeMeasurement({ speed: { latency_idle_ms: 30, latency_loaded_up_ms: 200 } });
+  assert.equal(diagnose(edge).variant, 'wifi_queue');
+});
+
+test('3b. 閒置延遲和抖動都只是「普通」→ 網路可能正在被其他裝置使用（低）', () => {
+  const busy = { latency_idle_ms: 42, jitter_idle_ms: 16, latency_loaded_down_ms: 60, latency_loaded_up_ms: 75 };
+  const d = diagnose(makeMeasurement({ symptom: 'video_buffering', speed: busy }));
+  assert.equal(d.code, 'bufferbloat');
+  assert.equal(d.variant, 'idle_busy');
+  assert.equal(d.confidence, 'low');
+  assert.match(d.headline, /其他裝置/);
+  // 把握程度低：路徑只標「可能在這」；用 Wi-Fi 時 Wi-Fi 干擾也有可能
+  const state = (x, id) => x.path.find((p) => p.id === id).state;
+  assert.equal(state(d, 'home'), 'maybe');
+  assert.equal(state(d, 'device'), 'maybe');
+  assert.match(d.reasons[0], /Wi-Fi 受到干擾/);
+  const wired = diagnose(makeMeasurement({ connection_type: 'wired', speed: busy }));
+  assert.equal(wired.variant, 'idle_busy');
+  assert.equal(state(wired, 'device'), 'ok');
+  assert.doesNotMatch(wired.reasons[0] + wired.confidence_note, /Wi-Fi (受到)?干擾/);
+  // 行動網路平常延遲就比較高，不適用
+  assert.notEqual(codeOf(makeMeasurement({ connection_type: 'mobile', speed: busy })), 'bufferbloat');
+  // 延遲 > 50 或抖動 > 30（差）留給第 4 條；抖動 ≤ 10 不算；延遲剛好 30 不算
+  assert.equal(codeOf(makeMeasurement({ speed: { ...busy, latency_idle_ms: 55, latency_loaded_down_ms: 70, latency_loaded_up_ms: 80 } })), 'wifi_unstable');
+  assert.equal(codeOf(makeMeasurement({ speed: { ...busy, jitter_idle_ms: 35 } })), 'wifi_unstable');
+  assert.notEqual(diagnose(makeMeasurement({ speed: { ...busy, jitter_idle_ms: 10 } })).variant, 'idle_busy');
+  assert.notEqual(diagnose(makeMeasurement({ speed: { ...busy, latency_idle_ms: 30 } })).variant, 'idle_busy');
+});
+
+test('4. 有 2 個以上網站比測速伺服器快很多 → 往部分網站的路徑慢（電信業者）', () => {
+  const route = SCENARIOS.find((s) => s.title.startsWith('往部分網站的路徑慢')).m;
+  const d = diagnose(route);
+  assert.equal(d.code, 'route_slow');
+  assert.equal(d.path.find((p) => p.id === 'isp').state, 'bad');
+  assert.equal(d.path.find((p) => p.id === 'home').state, 'ok');
+  assert.match(d.reasons[0], /Instagram、Facebook、蝦皮 只要 35～60 ms/);
+  assert.match(d.reasons[0], /手機到基地台/);
+  // 只有 1 個網站快：不夠，照舊判訊號
+  const oneFast = { ...route, sites: route.sites.map((s) => (['instagram', 'shopee', 'ptt'].includes(s.id) ? { ...s, warm_median_ms: 300 } : s)) };
+  assert.equal(codeOf(oneFast), 'mobile_signal');
+  // 網站快，但差不到 100 ms（例如測速 70 ms、網站 10 ms）：不判路徑
+  const small = makeMeasurement({ speed: { latency_idle_ms: 70, latency_loaded_down_ms: 90 } });
+  assert.equal(codeOf(small), 'wifi_unstable');
+  // 所有網站都一樣慢（線路延遲）：不判路徑
+  const allSlow = { ...route, sites: route.sites.map((s) => ({ ...s, warm_median_ms: 320 })) };
+  assert.equal(codeOf(allSlow), 'mobile_signal');
 });

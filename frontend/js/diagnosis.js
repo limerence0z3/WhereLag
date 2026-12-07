@@ -5,7 +5,9 @@
 // - 這個檔案不能使用瀏覽器專用的東西（document、location），才能在 Node.js 跑測試
 // - 門檻和出處整理在 docs/診斷規則.md；改門檻時兩邊要一起改，並把 RULES_VERSION 加 1
 
-export const RULES_VERSION = '1';
+// 2（M11）：用 Wi-Fi 且閒置延遲正常時，忙碌延遲暴增改判 Wi-Fi；閒置就偏高時判網路正在被使用；
+//            有網站比測速伺服器快很多時，判往部分網站的路徑慢
+export const RULES_VERSION = '2';
 
 // 所有可能的診斷代碼（會存進資料庫；後端也會檢查是不是這幾個）
 export const DIAGNOSIS_CODES = [
@@ -16,6 +18,7 @@ export const DIAGNOSIS_CODES = [
   'wifi_unstable',     // Wi-Fi 訊號弱或干擾
   'mobile_signal',     // 行動網路訊號或基地台太擠
   'line_quality',      // 用網路線延遲仍高：數據機或電信業者
+  'route_slow',        // 往部分網站的路徑慢：有些網站比測速伺服器快很多（電信業者）
   'below_plan_wired',  // 用網路線速度不到方案一半
   'below_plan_wifi',   // 用 Wi-Fi 速度不到方案一半
   'overall_slow',      // 整體偏慢，分不出在哪一段
@@ -33,6 +36,7 @@ export const DIAGNOSIS_LABELS = {
   wifi_unstable: 'Wi-Fi 訊號不穩',
   mobile_signal: '行動網路訊號不好',
   line_quality: '數據機或電信業者（延遲高）',
+  route_slow: '往部分網站的路徑慢（電信業者）',
   below_plan_wired: '速度不到方案一半（網路線）',
   below_plan_wifi: '速度不到方案一半（Wi-Fi）',
   overall_slow: '整體偏慢，分不出在哪一段',
@@ -181,6 +185,8 @@ export function extractMetrics(m) {
       ok: okSites.length,
       failed: standard.filter((x) => x.status === 'timeout' || x.status === 'error'),
       warmMedian: median(okSites.map((x) => x.warm_median_ms).filter(isNum)),
+      // 各網站重用連線後的延遲（找「比測速伺服器快很多的網站」用）
+      okList: okSites.filter((x) => isNum(x.warm_median_ms)).map((x) => ({ name: x.name, ms: x.warm_median_ms })),
       custom: sites.find((x) => x.kind === 'custom') || null,
     },
   };
@@ -242,6 +248,7 @@ const PATH_STATES = {
   wifi_unstable: { device: 'bad' },
   mobile_signal: { home: 'bad' },
   line_quality: { home: 'maybe', isp: 'bad' },
+  route_slow: { isp: 'bad' },
   below_plan_wired: { home: 'maybe', isp: 'bad' },
   below_plan_wifi: { device: 'bad' },
   overall_slow: { device: 'maybe', home: 'maybe', isp: 'maybe' },
@@ -249,6 +256,16 @@ const PATH_STATES = {
   mostly_fine: {},
   looks_fine: {},
 };
+
+// 閒置延遲的「正常」上限（ms）：台灣固網到最近的 Cloudflare 機房通常在 20 ms 內
+// （M9 實驗：有線 11 ms、Wi-Fi 13～19 ms；有其他裝置在大量下載時 33～58 ms）
+const IDLE_NORMAL_MS = 30;
+
+// 比測速伺服器快很多的網站：延遲不到測速伺服器的 1/3，而且少 100 ms 以上。
+// 這些網站和測速伺服器共用你到電信業者的那一段，所以這段沒問題，慢的是往其他網路的路徑。
+function fastSites(metrics) {
+  return metrics.sites.okList.filter((x) => x.ms <= metrics.latency / 3 && metrics.latency - x.ms >= 100);
+}
 
 function decide(symptom, connection, metrics, score, items) {
   const { sites } = metrics;
@@ -271,15 +288,30 @@ function decide(symptom, connection, metrics, score, items) {
     }
   }
 
-  // 3. 網路塞車：下載或上傳時延遲暴增（等級是「差」或「很差」）
+  // 3. 下載或上傳時延遲暴增（等級是「差」或「很差」）
   if (metrics.bloat != null && metrics.bloat > 60) {
+    // 用 Wi-Fi、而且閒置時延遲正常：沒有別人在用網路，自己一傳資料延遲就暴增，
+    // 比較像 Wi-Fi 訊號弱（降速、重送，封包在自己的裝置排隊）。M9 實驗的「Wi-Fi 訊號差」10 次都是這樣
+    if (connection === 'wifi' && metrics.latency <= IDLE_NORMAL_MS) {
+      return { code: 'wifi_unstable', confidence: 'medium', variant: 'wifi_queue' };
+    }
     return { code: 'bufferbloat', confidence: metrics.bloat > 200 ? 'high' : 'medium' };
+  }
+
+  // 3b. 還沒測速，閒置延遲和抖動就已經偏高（都是「普通」）：檢測前網路就在忙，可能有其他裝置在大量傳資料。
+  //     延遲 > 50 或抖動 > 30（差）留給第 4 條：那比較像 Wi-Fi 干擾或線路的問題
+  const idleBusy = connection !== 'mobile' && metrics.latency > IDLE_NORMAL_MS && metrics.latency <= 50 &&
+    metrics.jitter != null && metrics.jitter > 10 && metrics.jitter <= 30;
+  if (idleBusy) {
+    return { code: 'bufferbloat', confidence: 'low', variant: 'idle_busy' };
   }
 
   // 4. 沒有塞車，但延遲或抖動偏高
   const latencyBad = metrics.latency > 50;
   const jitterBad = metrics.jitter != null && metrics.jitter > 30;
   if (latencyBad || jitterBad) {
+    // 有至少 2 個網站比測速伺服器快很多：不是訊號或家裡網路的問題，是往部分網站的路徑慢
+    if (latencyBad && fastSites(metrics).length >= 2) return { code: 'route_slow', confidence: 'medium' };
     if (connection === 'wifi') return { code: 'wifi_unstable', confidence: 'medium' };
     if (connection === 'mobile') return { code: 'mobile_signal', confidence: 'medium' };
     return { code: 'line_quality', confidence: 'medium' };
@@ -332,10 +364,15 @@ function symptomNote(symptom, metrics) {
   return null;
 }
 
-function explain(code, confidence, symptom, connection, metrics, items) {
+function explain(code, confidence, symptom, connection, metrics, items, variant) {
   const { sites } = metrics;
   const host = sites.custom?.name || '這個網站';
   const pct = fmt('planRatio', metrics.planRatio);
+  // 往部分網站的路徑慢：列出最快的 3 個網站
+  const fast = code === 'route_slow' ? [...fastSites(metrics)].sort((a, b) => a.ms - b.ms).slice(0, 3) : [];
+  const fastRange = fast.length
+    ? (fast.length > 1 ? `${fmt('latency', fast[0].ms).replace(' ms', '')}～${fmt('latency', fast[fast.length - 1].ms)}` : fmt('latency', fast[0].ms))
+    : '';
   const poorList = ['download', 'upload', 'latency', 'jitter', 'firstConnect']
     .filter((n) => ['poor', 'bad'].includes(gradeOf(n, metrics[n])))
     .map((n) => `${METRICS[n].label} ${fmt(n, metrics[n])}`);
@@ -395,6 +432,15 @@ function explain(code, confidence, symptom, connection, metrics, items) {
         '已經排除 Wi-Fi，問題比較可能在數據機或電信業者那一段。',
       suggestions: ['重開數據機和路由器（拔掉電源等 30 秒再插回去），再測一次', '重開後還是一樣，可以帶著這次的結果聯絡電信業者'],
     },
+    route_slow: {
+      headline: '你的網路本身不慢，是往部分網站的路徑慢',
+      reason: `測速伺服器的延遲是 ${fmt('latency', metrics.latency)}，但 ${fast.map((x) => x.name).join('、')} 只要 ${fastRange}。` +
+        `${connection === 'mobile' ? '手機到基地台' : '你的裝置到電信業者'}這一段是所有網站共用的，` +
+        `所以問題不在${connection === 'mobile' ? '手機訊號' : '你的裝置或家裡的網路'}，而在電信業者往部分網路的路徑。`,
+      suggestions: connection === 'mobile'
+        ? ['這不是訊號的問題，換位置沒有幫助', '改連 Wi-Fi 測一次，比較看看', '過一段時間再測；常常這樣的話，可以帶著這次的結果問電信業者']
+        : ['這不是家裡設備的問題', '改用手機行動網路測一次，比較看看', '過一段時間再測；常常這樣的話，可以帶著這次的結果聯絡電信業者'],
+    },
     below_plan_wired: {
       headline: `速度只有方案的 ${pct}，可能是數據機或電信業者`,
       reason: `你的方案是 ${metrics.plan} Mbps，用網路線實測只有 ${fmt('download', metrics.download)}。` +
@@ -433,7 +479,30 @@ function explain(code, confidence, symptom, connection, metrics, items) {
     },
   };
 
-  const t = texts[code];
+  // 同一個代碼的另一種情況：第 3 條的 Wi-Fi（閒置正常、忙碌暴增）、第 3b 條（閒置就偏高）
+  const variants = {
+    wifi_queue: {
+      headline: '問題可能在 Wi-Fi 訊號：一傳資料延遲就暴增',
+      reason: `閒置時延遲只有 ${fmt('latency', metrics.latency)}，下載或上傳時卻變成 ${fmt('latency', metrics.loadedLatency)}，` +
+        `多了 ${fmt('bloat', metrics.bloat)}。沒有別人在用網路、自己一傳資料就這樣，比較像 Wi-Fi 訊號弱：` +
+        '傳輸要降速、重送，資料在你的裝置排隊。也可能是路由器讓資料排隊太久（網路塞車），' +
+        '走到路由器旁邊或改接網路線再測，就能分出是哪一個。',
+      suggestions: ['走到路由器旁邊再測一次，比較看看', '可以的話改接網路線測一次', '改連 5GHz 的 Wi-Fi（名稱常有「5G」）'],
+    },
+    idle_busy: {
+      headline: '網路可能正在被其他裝置使用',
+      reason: `還沒開始測速，延遲就已經 ${fmt('latency', metrics.latency)}、抖動 ${fmt('jitter', metrics.jitter)}` +
+        '（有線或 Wi-Fi 平常多半在 20 ms 內）。這通常代表檢測前網路就在忙、資料已經在排隊，' +
+        '例如家裡有人在下載、更新或看影片' + (connection === 'wifi' ? '；也可能是 Wi-Fi 受到干擾。' : '。'),
+      suggestions: [
+        '暫停其他裝置的下載、更新、雲端備份或影片，再測一次',
+        '暫停後就變好，代表是其他裝置占用頻寬',
+        '數據機或路由器如果有 QoS（頻寬管理）功能，可以打開',
+      ],
+    },
+  };
+
+  const t = (variant && variants[variant]) || texts[code];
   const reasons = [t.reason];
   const note = symptomNote(symptom, metrics);
   if (note && !['incomplete', 'below_plan_wired', 'below_plan_wifi'].includes(code)) reasons.push(note);
@@ -446,12 +515,17 @@ function explain(code, confidence, symptom, connection, metrics, items) {
     t.headline = `這次測起來${code === 'looks_fine' ? '' : '大致'}正常，可能剛好沒碰到網路變差的時候`;
     t.suggestions = ['時好時壞的問題，要在變差的當下測才抓得到，下次覺得卡的時候馬上再測一次'];
   }
-  return { headline: t.headline, reasons, suggestions: t.suggestions, confidenceNote: confidenceNote(code, confidence) };
+  return { headline: t.headline, reasons, suggestions: t.suggestions, confidenceNote: confidenceNote(code, confidence, variant, connection) };
 }
 
 // 把握程度的白話說明
-function confidenceNote(code, confidence) {
+function confidenceNote(code, confidence, variant, connection) {
+  if (variant === 'idle_busy') {
+    return `閒置時延遲就偏高，比較像有其他裝置在用網路${connection === 'wifi' ? '，但也可能是 Wi-Fi 干擾' : ''}；暫停其他下載再測一次就能確認。`;
+  }
+  if (variant === 'wifi_queue') return '比較像 Wi-Fi 訊號，但路由器塞車也會這樣；走到路由器旁邊或接網路線再測就能確認。';
   const notes = {
+    route_slow: '有網站比測速伺服器快很多，代表你這一端沒問題；路徑慢可能是暫時的，過一段時間再測可以確認。',
     looks_fine: '各項數字都正常。',
     mostly_fine: '大部分數字正常，有些只有普通；在問題發生的當下測，結果會比較準。',
     site_ok_now: '這次連得上，剛剛的問題可能是暫時的，現在測不出來。',
@@ -475,12 +549,15 @@ export function diagnose(m) {
   const connection = m.connection_type;
   const metrics = extractMetrics(m);
   const { score, items } = computeScore(symptom, metrics);
-  const { code, confidence } = decide(symptom, connection, metrics, score, items);
-  const text = explain(code, confidence, symptom, connection, metrics, items);
+  const { code, confidence, variant = null } = decide(symptom, connection, metrics, score, items);
+  const text = explain(code, confidence, symptom, connection, metrics, items, variant);
   const finalScore = code === 'incomplete' ? null : score;
 
   const labels = PATH_LABELS[connection] || PATH_LABELS.wifi;
-  const states = PATH_STATES[code];
+  // 「網路可能正在被使用」把握程度低：家裡網路（用 Wi-Fi 時還有 Wi-Fi）只標「可能在這」
+  const states = variant === 'idle_busy'
+    ? { home: 'maybe', ...(connection === 'wifi' ? { device: 'maybe' } : {}) }
+    : PATH_STATES[code];
   const path = ['device', 'home', 'isp', 'site'].map((id) => ({ id, label: labels[id], state: states[id] || 'ok' }));
 
   return {
@@ -488,6 +565,7 @@ export function diagnose(m) {
     score: finalScore,
     score_grade: scoreGrade(finalScore),
     code,
+    variant,   // 同一個代碼的哪一種情況（wifi_queue、idle_busy；不存進資料庫）
     confidence,
     confidence_note: text.confidenceNote,
     path,

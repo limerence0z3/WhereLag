@@ -79,7 +79,7 @@ export function suggestedActions(code, ctx) {
   if (code === 'overall_slow') {
     list = ctx.connection === 'mobile' ? ['switch_wifi', 'better_signal'] : ['mobile_data', 'restart_router'];
   }
-  if (code === 'site_unreachable' || code === 'site_slow') {
+  if (code === 'site_unreachable' || code === 'site_slow' || code === 'route_slow') {
     list = ctx.connection === 'mobile' ? ['switch_wifi'] : ['mobile_data'];
   }
   return (list || []).filter((a) => applicable(a, ctx));
@@ -154,10 +154,14 @@ function siteText(metrics) {
 }
 
 // 依第一次的診斷決定要看哪些「關鍵指標」
-function keyMetrics(prevCode, prevMetrics, currMetrics) {
-  switch (prevCode) {
+function keyMetrics(prevD, prevMetrics, currMetrics) {
+  // 同一個代碼的另一種情況：問題出在忙碌時的延遲（Wi-Fi 排隊），或閒置時就偏高的延遲（有人在用網路）
+  if (prevD.variant === 'wifi_queue') return ['bloat'];
+  if (prevD.variant === 'idle_busy') return ['latency', 'jitter'];
+  switch (prevD.code) {
     case 'bufferbloat': return ['bloat'];
     case 'wifi_unstable': case 'mobile_signal': case 'line_quality': return ['latency', 'jitter'];
+    case 'route_slow': return ['latency'];
     case 'below_plan_wired': case 'below_plan_wifi':
       return prevMetrics.planRatio != null && currMetrics.planRatio != null ? ['planRatio'] : ['download'];
     case 'site_unreachable': case 'site_slow': return ['site'];
@@ -212,6 +216,21 @@ function judge(keys, prev, curr) {
     if (r >= IMPROVE_RATIO && bigEnough(name, before, after)) anyBig = true;
   }
   return anyBig;
+}
+
+// 前後只各測一次，延遲的改善可能只是波動（M11）。
+// 關鍵指標裡的延遲、忙碌時多出的延遲，改善的幅度都不超過第一次量到的延遲抖動時，算「在波動範圍內」。
+// 概念同 TCP 估計逾時時間要加上 RTT 的變動（DevRTT）：變動越大，要差越多才算數。
+// 只有抖動變好（延遲沒變）時也會算在波動範圍內：寧可少說一次「確定」。
+function withinNoise(keys, prev, curr) {
+  const noise = prev.metrics.jitter;
+  const delays = keys.filter((k) => k === 'latency' || k === 'bloat');
+  if (noise == null || !delays.length) return false;
+  return delays.every((k) => {
+    const before = prev.metrics[k];
+    const after = curr.metrics[k];
+    return before == null || after == null || Math.abs(before - after) <= noise;
+  });
 }
 
 // ---------- 比較後的結論（表 2） ----------
@@ -365,7 +384,7 @@ export function compareRetest(prevM, currM, action, { homeConnection = null } = 
   const curr = { d: diagnose(currM) };
   prev.metrics = prev.d.metrics;
   curr.metrics = curr.d.metrics;
-  const keys = keyMetrics(prev.d.code, prev.metrics, curr.metrics);
+  const keys = keyMetrics(prev.d, prev.metrics, curr.metrics);
   const rows = compareRows(prev, curr, keys);
   const ctx = { connection: currM.connection_type, homeConnection };
   const labels = PATH_LABELS[prevM.connection_type] || PATH_LABELS.wifi;
@@ -387,11 +406,16 @@ export function compareRetest(prevM, currM, action, { homeConnection = null } = 
   // 直接再測一次、或第一次就沒有數字：不做比較結論，用這次的診斷
   const improved = action === 'same' ? null : judge(keys, prev, curr);
   const prevNoProblem = NO_PROBLEM_CODES.has(prev.d.code);
-  const conclusion = improved == null || (prevNoProblem && !improved) ? null : conclusionFor(action, improved, keys, {
+  let conclusion = improved == null || (prevNoProblem && !improved) ? null : conclusionFor(action, improved, keys, {
     host: (currM.sites || []).find((s) => s.kind === 'custom')?.name,
     prevConnection: prevM.connection_type,
     currConnection: currM.connection_type,
   });
+  // 改善的幅度沒有超過第一次量到的抖動：可能只是波動，不說「確定」
+  const noisy = Boolean(improved && conclusion?.confidence === 'high' && withinNoise(keys, prev, curr));
+  if (noisy) {
+    conclusion = { ...conclusion, confidence: 'medium', headline: conclusion.headline.replace(/^確定是/, '可能是') };
+  }
   const phrase = RETEST_ACTIONS[action].phrase;
   if (!conclusion) {
     const next = suggestedActions(curr.d.code, ctx);
@@ -408,6 +432,10 @@ export function compareRetest(prevM, currM, action, { homeConnection = null } = 
     change ? `${phrase}後，${change}。` : `${phrase}後重測。`,
     conclusion.explain,
   ];
+  if (noisy) {
+    reasons.push(`不過改善的幅度沒有超過第一次量到的延遲抖動（${formatValue('jitter', prev.metrics.jitter)}），` +
+      '也可能只是剛好碰到波動；同樣的條件再測一次結果一樣，就比較確定。');
+  }
   const worse = rows.some((r) => r.key && r.change === 'worse');
   if (worse) reasons.push('關鍵的數字反而變差了，也可能是剛好遇到網路比較忙的時候，可以再測一次確認。');
 

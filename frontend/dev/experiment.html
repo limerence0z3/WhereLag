@@ -68,6 +68,11 @@
         correct: ['wifi_unstable', 'below_plan_wifi'], lenient: [] },
       saturated: { label: '頻寬被占滿（手機同時大量下載）', symptom: 'video_buffering', connection: 'wifi',
         correct: ['bufferbloat'], lenient: ['below_plan_wifi'] },
+      // 規則版本 2 是看過上面兩個情境的資料後改的，舊資料不能當驗證；用同樣的做法、同樣的標準新做 10 次，記成 _r2，和第一輪分開
+      wifi_weak_r2: { label: 'Wi-Fi 訊號差・第二輪（驗證規則版本 2）', symptom: 'slow_web', connection: 'wifi',
+        correct: ['wifi_unstable', 'below_plan_wifi'], lenient: [] },
+      saturated_r2: { label: '頻寬被占滿・第二輪（驗證規則版本 2）', symptom: 'video_buffering', connection: 'wifi',
+        correct: ['bufferbloat'], lenient: ['below_plan_wifi'] },
       latency_loss: { label: '延遲高、掉封包（Network Link Conditioner）', symptom: 'game_lag', connection: 'wifi',
         correct: ['wifi_unstable', 'line_quality'], lenient: ['overall_slow'] },
       site_slow: { label: '單一網站慢（故意變慢的測試網址）', symptom: 'site_down', connection: 'wifi',
@@ -127,7 +132,7 @@
       return {
         scenario: scenarioId, place, run, created_at: m.created_at,
         symptom: sc.symptom, connection: sc.connection, plan_mbps: m.plan_mbps,
-        code: d.code, confidence: d.confidence, score: d.score,
+        rules_version: d.rules_version, code: d.code, variant: d.variant, confidence: d.confidence, score: d.score,
         correct: sc.correct.includes(d.code), lenient: sc.correct.includes(d.code) || sc.lenient.includes(d.code),
         download_mbps: m.speed.download_mbps, upload_mbps: m.speed.upload_mbps,
         latency_ms: m.speed.latency_idle_ms, jitter_ms: m.speed.jitter_idle_ms,
@@ -135,6 +140,10 @@
         bloat_ms: round1(d.metrics.bloat), sites_median_ms: round1(d.metrics.sites.warmMedian),
         sites_failed: d.metrics.sites.failed.map((x) => x.id).join(' '),
         custom_ms: site('custom'), google_ms: site('google'), ptt_ms: site('ptt'),
+        // 第二輪起：每個網站的延遲和第一次連線都留下來，之後改規則時可以完整重算
+        sites_ms: Object.fromEntries(m.sites.map((x) => [x.id, x.warm_median_ms ?? null])),
+        sites_cold_ms: Object.fromEntries(m.sites.map((x) => [x.id, x.cold_ms ?? null])),
+        sites_status: Object.fromEntries(m.sites.map((x) => [x.id, x.status])),
         bytes_down: m.meta.bytes_down, bytes_up: m.meta.bytes_up, elapsed_s: m.meta.elapsed_s,
         speedtest_errors: m.meta.speedtest_errors.length,
       };
@@ -221,7 +230,7 @@
         const tr = body.insertRow();
         for (const [key] of COLS) {
           const td = tr.insertCell();
-          td.textContent = key === 'code' ? `${DIAGNOSIS_LABELS[r.code] ?? OBSERVE_LABELS[r.code] ?? r.code}`
+          td.textContent = key === 'code' ? `${DIAGNOSIS_LABELS[r.code] ?? OBSERVE_LABELS[r.code] ?? r.code}${r.variant ? `（${r.variant}）` : ''}`
             : key === 'download_mbps' && r.mode === 'observe' ? (r.events || '沒有飆高') : (r[key] ?? '—');
           if (key === 'code') td.className = r.correct ? 'ok' : 'no';
         }

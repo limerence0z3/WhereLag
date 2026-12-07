@@ -28,7 +28,7 @@
   <script type="module">
     import { SYMPTOMS, CONNECTION_TYPES } from '../js/config.js';
     import { diagnose } from '../js/diagnosis.js';
-    import { basisHint, el, renderBasis, renderDiagnosis } from '../js/diagnosis-view.js';
+    import { el, renderBasis, renderDiagnosis } from '../js/diagnosis-view.js';
     import { makeFold } from '../js/folds.js';
 
     // 判斷依據：和正式頁面一樣放在收起來的區塊裡
@@ -36,7 +36,7 @@
       const body = el('div');
       renderBasis(body, d);
       const folds = el('div', null, 'folds');
-      folds.append(makeFold('preview-basis', '判斷依據', basisHint(d), body));
+      folds.append(makeFold('preview-basis', '判斷依據', body));
       return folds;
     }
     import { RETEST_ACTIONS, compareRetest } from '../js/retest.js';

@@ -11,9 +11,10 @@ import { RETEST_SCENARIOS, makeMeasurement, withCustomSite } from './fixtures.js
 const wifiBad = makeMeasurement({ symptom: 'game_lag', speed: { latency_idle_ms: 65, jitter_idle_ms: 42, latency_loaded_down_ms: 90 } });
 const wifiGood = makeMeasurement({ symptom: 'game_lag', speed: { latency_idle_ms: 12, jitter_idle_ms: 5, latency_loaded_down_ms: 30 } });
 const wifiSlightlyBetter = makeMeasurement({ symptom: 'game_lag', speed: { latency_idle_ms: 58, jitter_idle_ms: 38, latency_loaded_down_ms: 80 } });
-const bloated = makeMeasurement({ symptom: 'game_lag', speed: { latency_loaded_down_ms: 240 } });
-const unbloated = makeMeasurement({ symptom: 'game_lag', speed: { latency_loaded_down_ms: 25 } });
 const asWired = (m) => ({ ...m, connection_type: 'wired' });
+// 網路線的塞車（用 Wi-Fi 且閒置延遲正常時，規則 2 會先懷疑 Wi-Fi）
+const bloated = asWired(makeMeasurement({ symptom: 'game_lag', speed: { latency_loaded_down_ms: 240 } }));
+const unbloated = asWired(makeMeasurement({ symptom: 'game_lag', speed: { latency_loaded_down_ms: 25 } }));
 const asMobile = (m) => ({ ...m, connection_type: 'mobile', plan_mbps: null });
 
 // ---------- 建議的動作 ----------
@@ -225,4 +226,36 @@ test('不會修改傳進來的資料，同樣的輸入結果一樣', () => {
   assert.deepEqual(a, wifiBad);
   assert.deepEqual(b, wifiGood);
   assert.deepEqual(r1, compareRetest(wifiBad, wifiGood, 'near_router'));
+});
+
+// ---------- 第 2 版（M11） ----------
+
+test('往部分網站的路徑慢：建議換另一種網路比較', () => {
+  assert.deepEqual(suggestedActions('route_slow', { connection: 'mobile', homeConnection: null }), ['switch_wifi']);
+  assert.deepEqual(suggestedActions('route_slow', { connection: 'wifi', homeConnection: 'wifi' }), ['mobile_data']);
+});
+
+test('Wi-Fi 一傳資料就暴增：關鍵指標是忙碌時多出的延遲', () => {
+  const queue = makeMeasurement({ speed: { latency_idle_ms: 14, jitter_idle_ms: 5, latency_loaded_up_ms: 320 } });
+  const fixed = makeMeasurement({ speed: { latency_idle_ms: 12, jitter_idle_ms: 4, latency_loaded_up_ms: 40 } });
+  const r = compareRetest(queue, fixed, 'near_router');
+  assert.deepEqual(r.keys, ['bloat']);
+  assert.equal(r.improved, true);
+  assert.equal(r.view.code, 'rt_wifi_signal');
+  assert.equal(r.view.confidence, 'high');
+});
+
+test('改善幅度沒有超過第一次的抖動：可能只是波動，不說「確定」', () => {
+  // 延遲 35 → 15 ms（少 20 ms），但第一次的抖動有 31 ms
+  const spiky = makeMeasurement({ symptom: 'game_lag', speed: { latency_idle_ms: 35, jitter_idle_ms: 31 } });
+  const calm = makeMeasurement({ symptom: 'game_lag', speed: { latency_idle_ms: 15, jitter_idle_ms: 4 } });
+  const r = compareRetest(spiky, calm, 'near_router');
+  assert.equal(r.improved, true);
+  assert.equal(r.view.confidence, 'medium');
+  assert.equal(r.view.headline, '可能是 Wi-Fi 訊號不夠');
+  assert.ok(r.view.reasons.some((x) => /波動/.test(x)));
+  // 改善幅度超過抖動（65 → 12 ms，抖動 42 ms）：照舊說確定
+  const big = compareRetest(wifiBad, wifiGood, 'near_router');
+  assert.equal(big.view.confidence, 'high');
+  assert.equal(big.view.headline, '確定是 Wi-Fi 訊號不夠');
 });

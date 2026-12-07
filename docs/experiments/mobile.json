@@ -1,0 +1,380 @@
+{
+ "note": "手機用行動網路在正式網站檢測 5 次（2026-12-06），從分享 API 讀出；只留量測數字，拿掉電信業者、地區、裝置類型。分享 API 本來就沒有 IP。",
+ "tests": [
+  {
+   "created_at": "2026-12-06T06:47:50.492492Z",
+   "symptom": "slow_web",
+   "connection_type": "mobile",
+   "plan_mbps": null,
+   "speed": {
+    "download_mbps": 53.3,
+    "upload_mbps": 6.6,
+    "latency_idle_ms": 310.0,
+    "jitter_idle_ms": 7.8,
+    "latency_loaded_down_ms": 321.0,
+    "jitter_loaded_down_ms": 11.8,
+    "latency_loaded_up_ms": 454.0,
+    "jitter_loaded_up_ms": 132.1
+   },
+   "sites": [
+    {
+     "id": "google",
+     "name": "Google",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 2377.0,
+     "warm_median_ms": 662.0
+    },
+    {
+     "id": "youtube",
+     "name": "YouTube",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 1604.0,
+     "warm_median_ms": 315.0
+    },
+    {
+     "id": "cloudflare",
+     "name": "Cloudflare",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 1005.0,
+     "warm_median_ms": 311.0
+    },
+    {
+     "id": "facebook",
+     "name": "Facebook",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 191.0,
+     "warm_median_ms": 39.0
+    },
+    {
+     "id": "instagram",
+     "name": "Instagram",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 329.0,
+     "warm_median_ms": 37.0
+    },
+    {
+     "id": "shopee",
+     "name": "蝦皮",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 431.0,
+     "warm_median_ms": 116.0
+    },
+    {
+     "id": "ptt",
+     "name": "PTT",
+     "kind": "origin",
+     "status": "ok",
+     "cold_ms": 331.0,
+     "warm_median_ms": 101.0
+    }
+   ],
+   "code_at_the_time": "bufferbloat"
+  },
+  {
+   "created_at": "2026-12-06T06:50:20.101221Z",
+   "symptom": "slow_web",
+   "connection_type": "mobile",
+   "plan_mbps": null,
+   "speed": {
+    "download_mbps": 56.6,
+    "upload_mbps": 8.9,
+    "latency_idle_ms": 309.0,
+    "jitter_idle_ms": 5.6,
+    "latency_loaded_down_ms": 320.0,
+    "jitter_loaded_down_ms": 17.5,
+    "latency_loaded_up_ms": 347.0,
+    "jitter_loaded_up_ms": 92.6
+   },
+   "sites": [
+    {
+     "id": "google",
+     "name": "Google",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 972.0,
+     "warm_median_ms": 311.0
+    },
+    {
+     "id": "youtube",
+     "name": "YouTube",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 321.0,
+     "warm_median_ms": 319.0
+    },
+    {
+     "id": "cloudflare",
+     "name": "Cloudflare",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 959.0,
+     "warm_median_ms": 317.0
+    },
+    {
+     "id": "facebook",
+     "name": "Facebook",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 63.0,
+     "warm_median_ms": 38.0
+    },
+    {
+     "id": "instagram",
+     "name": "Instagram",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 63.0,
+     "warm_median_ms": 34.0
+    },
+    {
+     "id": "shopee",
+     "name": "蝦皮",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 368.0,
+     "warm_median_ms": 111.0
+    },
+    {
+     "id": "ptt",
+     "name": "PTT",
+     "kind": "origin",
+     "status": "ok",
+     "cold_ms": 222.0,
+     "warm_median_ms": 96.0
+    }
+   ],
+   "code_at_the_time": "mobile_signal"
+  },
+  {
+   "created_at": "2026-12-06T06:52:12.261826Z",
+   "symptom": "slow_web",
+   "connection_type": "mobile",
+   "plan_mbps": null,
+   "speed": {
+    "download_mbps": 57.0,
+    "upload_mbps": 18.0,
+    "latency_idle_ms": 307.0,
+    "jitter_idle_ms": 6.3,
+    "latency_loaded_down_ms": 312.5,
+    "jitter_loaded_down_ms": 16.6,
+    "latency_loaded_up_ms": 473.0,
+    "jitter_loaded_up_ms": 396.8
+   },
+   "sites": [
+    {
+     "id": "google",
+     "name": "Google",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 366.0,
+     "warm_median_ms": 308.0
+    },
+    {
+     "id": "youtube",
+     "name": "YouTube",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 963.0,
+     "warm_median_ms": 314.0
+    },
+    {
+     "id": "cloudflare",
+     "name": "Cloudflare",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 969.0,
+     "warm_median_ms": 316.0
+    },
+    {
+     "id": "facebook",
+     "name": "Facebook",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 92.0,
+     "warm_median_ms": 36.0
+    },
+    {
+     "id": "instagram",
+     "name": "Instagram",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 98.0,
+     "warm_median_ms": 37.0
+    },
+    {
+     "id": "shopee",
+     "name": "蝦皮",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 382.0,
+     "warm_median_ms": 114.0
+    },
+    {
+     "id": "ptt",
+     "name": "PTT",
+     "kind": "origin",
+     "status": "ok",
+     "cold_ms": 146.0,
+     "warm_median_ms": 98.0
+    }
+   ],
+   "code_at_the_time": "bufferbloat"
+  },
+  {
+   "created_at": "2026-12-06T06:54:25.719231Z",
+   "symptom": "slow_web",
+   "connection_type": "mobile",
+   "plan_mbps": null,
+   "speed": {
+    "download_mbps": 111.5,
+    "upload_mbps": 12.5,
+    "latency_idle_ms": 309.0,
+    "jitter_idle_ms": 12.8,
+    "latency_loaded_down_ms": 207.0,
+    "jitter_loaded_down_ms": 33.1,
+    "latency_loaded_up_ms": 307.0,
+    "jitter_loaded_up_ms": 62.0
+   },
+   "sites": [
+    {
+     "id": "google",
+     "name": "Google",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 325.0,
+     "warm_median_ms": 302.0
+    },
+    {
+     "id": "youtube",
+     "name": "YouTube",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 302.0,
+     "warm_median_ms": 309.0
+    },
+    {
+     "id": "cloudflare",
+     "name": "Cloudflare",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 955.0,
+     "warm_median_ms": 318.0
+    },
+    {
+     "id": "facebook",
+     "name": "Facebook",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 70.0,
+     "warm_median_ms": 34.0
+    },
+    {
+     "id": "instagram",
+     "name": "Instagram",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 60.0,
+     "warm_median_ms": 31.0
+    },
+    {
+     "id": "shopee",
+     "name": "蝦皮",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 392.0,
+     "warm_median_ms": 123.0
+    },
+    {
+     "id": "ptt",
+     "name": "PTT",
+     "kind": "origin",
+     "status": "ok",
+     "cold_ms": 99.0,
+     "warm_median_ms": 96.0
+    }
+   ],
+   "code_at_the_time": "mobile_signal"
+  },
+  {
+   "created_at": "2026-12-06T06:55:38.382604Z",
+   "symptom": "slow_web",
+   "connection_type": "mobile",
+   "plan_mbps": null,
+   "speed": {
+    "download_mbps": 160.9,
+    "upload_mbps": 24.2,
+    "latency_idle_ms": 41.5,
+    "jitter_idle_ms": 6.4,
+    "latency_loaded_down_ms": 94.0,
+    "jitter_loaded_down_ms": 32.8,
+    "latency_loaded_up_ms": 653.0,
+    "jitter_loaded_up_ms": 634.4
+   },
+   "sites": [
+    {
+     "id": "google",
+     "name": "Google",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 390.0,
+     "warm_median_ms": 40.0
+    },
+    {
+     "id": "youtube",
+     "name": "YouTube",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 281.0,
+     "warm_median_ms": 38.0
+    },
+    {
+     "id": "cloudflare",
+     "name": "Cloudflare",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 128.0,
+     "warm_median_ms": 40.0
+    },
+    {
+     "id": "facebook",
+     "name": "Facebook",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 53.0,
+     "warm_median_ms": 37.0
+    },
+    {
+     "id": "instagram",
+     "name": "Instagram",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 64.0,
+     "warm_median_ms": 38.0
+    },
+    {
+     "id": "shopee",
+     "name": "蝦皮",
+     "kind": "cdn",
+     "status": "ok",
+     "cold_ms": 375.0,
+     "warm_median_ms": 102.0
+    },
+    {
+     "id": "ptt",
+     "name": "PTT",
+     "kind": "origin",
+     "status": "ok",
+     "cold_ms": 288.0,
+     "warm_median_ms": 101.0
+    }
+   ],
+   "code_at_the_time": "bufferbloat"
+  }
+ ]
+}
