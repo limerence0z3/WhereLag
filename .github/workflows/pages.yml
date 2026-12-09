@@ -20,11 +20,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # 分成兩個 job：打包上傳完成後才部署。放在同一個 job 時，部署常常在上傳後同一秒就去找檔案、還找不到而失敗
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -37,5 +35,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: frontend
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
