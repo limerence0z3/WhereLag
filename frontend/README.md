@@ -45,6 +45,7 @@ node --test tests/*.test.js
 | `share.html` | 分享頁（M7）：用 `?id=分享代碼` 向後端讀整輪的資料，用現在的規則重新判斷；不讓搜尋引擎收錄，可以列印 |
 | `privacy.html` | 隱私與資料來源（每一頁的頁尾都有連結） |
 | `favicon.svg` | 網站圖示 |
+| `sitemap.xml` | 給搜尋引擎的頁面清單（首頁、網路統計、隱私說明），在 Google Search Console 提交 |
 | `css/style.css` | 樣式（只有白底黑字；手機優先） |
 | `js/config.js` | 症狀、連線方式、對照網站、測速參數、後端網址 |
 | `js/main.js` | 流程控制、結果頁、這一輪檢測的暫存（含這一輪的密鑰） |
